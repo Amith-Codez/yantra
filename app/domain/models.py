@@ -194,3 +194,6 @@ class Machine:
     criticality: Criticality = field(default_factory=Criticality)
     service_interval_hours: int | None = None
     drift: DriftProfile | None = None
+    custom_limits: ZoneBoundaries | None = None
+    baseline_vibration_rms: float | None = None
+    baseline_temp_rise_c: float | None = None

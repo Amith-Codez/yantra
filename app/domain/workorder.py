@@ -7,6 +7,7 @@ from enum import StrEnum
 from app.domain.constants import HOURS_ROUND_DIGITS
 from app.domain.faults import FiredFault
 from app.domain.models import Language, LocalizedText, Machine
+from app.domain.rules_engine import RuleGroup
 
 
 @dataclass(frozen=True)
@@ -21,12 +22,13 @@ class FaultTaskSpec:
 
 @dataclass(frozen=True)
 class FaultSpec:
-    """Fault signature metadata and remediation guidance."""
+    """Fault signature metadata, declarative rule tree, and remediation guidance."""
 
     id: str
     cause: LocalizedText
     checks: tuple[LocalizedText, ...]
     task: FaultTaskSpec
+    when: RuleGroup | None = None
 
 
 class StepKind(StrEnum):

@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+from app.adapters.data_loader import load_knowledge_base
 from app.domain.faults import build_signals, detect_faults
 from app.domain.health import compute_health
 from app.domain.models import (
@@ -30,34 +31,38 @@ def _trend(status: TrendStatus = TrendStatus.STABLE, days: int | None = None) ->
 
 def test_fault_rules_and_evidence() -> None:
     """Every fault rule fires with accurate field, value, and threshold evidence."""
+    rules = load_knowledge_base().faults.values()
     r_bearing = Reading(_TS, ReadingMode.METER, 5.0, bearing_temp_c=92.0, ambient_temp_c=30.0)
     sig_b = build_signals(r_bearing, _MACHINE, Zone.D, 2000)
-    faults_b = detect_faults(sig_b)
+    faults_b = detect_faults(sig_b, rules)
     assert [f.fault_id for f in faults_b] == ["bearing_failure"]
-    assert faults_b[0].evidence[1].field == "bearing_temp_c"
+    assert faults_b[0].evidence[1].field == "temp_level"
 
     r_lube = Reading(_TS, ReadingMode.METER, 3.0, bearing_temp_c=75.0, ambient_temp_c=30.0)
-    faults_l = detect_faults(build_signals(r_lube, _MACHINE, Zone.C, 2000))
+    faults_l = detect_faults(build_signals(r_lube, _MACHINE, Zone.C, 2000), rules)
     assert [f.fault_id for f in faults_l] == ["lubrication"]
 
     r_mech = Reading(
         _TS, ReadingMode.METER, 3.0, bearing_temp_c=50.0, ambient_temp_c=30.0, current_a=18.0
     )
-    assert [f.fault_id for f in detect_faults(build_signals(r_mech, _MACHINE, Zone.C, 2000))] == [
-        "mechanical_looseness_misalignment_imbalance"
-    ]
+    assert [
+        f.fault_id for f in detect_faults(build_signals(r_mech, _MACHINE, Zone.C, 2000), rules)
+    ] == ["mechanical_looseness_misalignment_imbalance"]
 
 
 def test_current_service_qc_and_breakdown_faults() -> None:
     """Overload, underload, service_due, leak_or_smell, and breakdown rules fire properly."""
+    rules = load_knowledge_base().faults.values()
     r_over = Reading(_TS, ReadingMode.METER, 1.0, current_a=26.0, hours_since_service=2000)
-    ids_over = [f.fault_id for f in detect_faults(build_signals(r_over, _MACHINE, Zone.A, 2000))]
+    ids_over = [
+        f.fault_id for f in detect_faults(build_signals(r_over, _MACHINE, Zone.A, 2000), rules)
+    ]
     assert ids_over == ["overload", "service_due"]
 
     r_under = Reading(_TS, ReadingMode.METER, 1.0, current_a=8.0)
-    assert [f.fault_id for f in detect_faults(build_signals(r_under, _MACHINE, Zone.A, 2000))] == [
-        "underload_belt_slip"
-    ]
+    assert [
+        f.fault_id for f in detect_faults(build_signals(r_under, _MACHINE, Zone.A, 2000), rules)
+    ] == ["underload_belt_slip"]
 
     r_qc = Reading(
         _TS,
@@ -66,17 +71,20 @@ def test_current_service_qc_and_breakdown_faults() -> None:
             SoundLevel.GRINDING, HeatLevel.TOO_HOT, ShakingLevel.MORE, True
         ),
     )
-    ids_qc = [f.fault_id for f in detect_faults(build_signals(r_qc, _MACHINE, Zone.D, 2000))]
+    ids_qc = [f.fault_id for f in detect_faults(build_signals(r_qc, _MACHINE, Zone.D, 2000), rules)]
     assert set(ids_qc) == {"bearing_failure", "leak_or_smell"}
 
     r_brk = Reading(_TS, ReadingMode.BREAKDOWN, current_a=0.0, breakdown=True)
-    ids_brk = [f.fault_id for f in detect_faults(build_signals(r_brk, _MACHINE, Zone.D, 2000))]
+    ids_brk = [
+        f.fault_id for f in detect_faults(build_signals(r_brk, _MACHINE, Zone.D, 2000), rules)
+    ]
     assert "breakdown" in ids_brk
     assert "underload_belt_slip" not in ids_brk
 
 
 def test_health_penalties_and_stop_verdict() -> None:
     """Health penalties sum, clamp to [0, 100], and health < 25 triggers STOP_NOW."""
+    rules = load_knowledge_base().faults.values()
     r_bad = Reading(
         _TS,
         ReadingMode.METER,
@@ -87,7 +95,7 @@ def test_health_penalties_and_stop_verdict() -> None:
         hours_since_service=2100,
     )
     sig_bad = build_signals(r_bad, _MACHINE, Zone.C, 2000)
-    faults_bad = detect_faults(sig_bad)
+    faults_bad = detect_faults(sig_bad, rules)
     health = compute_health(sig_bad, _trend(TrendStatus.WORSENING, days=10))
     assert health == 0
     decision = determine_verdict(

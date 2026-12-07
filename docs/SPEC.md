@@ -65,6 +65,17 @@ All state is in `localStorage` (versioned key `yantra:v1`). The server is **stat
   - Each machine has class, criticality (bottleneck bool, has_standby bool, downtime_cost_per_hour ₹), rated_current_a, and `drift` for simulation.
   - Machine names: CNC Lathe 1–2, VMC 1, Air Compressor, Hydraulic Press, Conveyor Motor, Grinding Machine, Coolant Pump.
 
+## 3a. Data-driven, not hard-coded (design principle)
+Nothing user-specific is fixed in code. Three layers decide every verdict:
+1. **The user's own data:** their machines, readings, criticality, ₹/hour, windows and technicians. This comes from forms, voice or CSV. The sample fleet is only a demo.
+2. **Each machine's own history:** a **personal baseline** and change detection (§4.11). The same reading can mean "fine" for one machine and "investigate" for another.
+3. **Configurable reference rules:**
+   - Standard thresholds are cited defaults that can be **overridden per machine** with the OEM manual's limits (`custom_limits`).
+   - The fault rules are **declarative conditions in JSON**, evaluated by a small safe rule interpreter (no `eval`). A maintenance engineer can add or tune a rule without touching code.
+   - All rule files are schema-validated at startup and covered by tests.
+
+The README has a short section, "Why rules live in data, not code", explaining this config-as-data approach.
+
 ## 4. Deterministic engine (`app/domain/`, pure functions, no I/O, fully typed)
 All thresholds and weights are named constants in `app/domain/constants.py` or the data files. **No magic numbers.**
 
@@ -165,6 +176,19 @@ A deterministic multilingual keyword and number parser:
 - machine-name matching against the given fleet (case-insensitive and fuzzy)
 
 Returns suggested fields plus `unparsed_text`.
+
+### 4.11 `baseline.py` — personal baseline and change detection
+This follows the change criterion in ISO 10816-3 / 20816-3: a change of 25% of the B/C boundary is significant, even inside zone B.
+- **Baseline:** the median vibration of the first 3 meter readings after the last service (or after the first reading). The user can also set it explicitly. It's also computed for temperature rise.
+- **`changed_from_baseline`:** `latest − baseline ≥ 0.25 × B/C boundary`. This gives a WATCH flag with evidence: "up 0.9 mm/s from this machine's normal".
+- **`temp_above_baseline`:** temperature rise is ≥ 15 °C above the machine's own baseline rise.
+
+### 4.12 Rule interpreter (`rules_engine.py`)
+- **Rule shape:** each rule in `faults.json` has `when: {all|any: [{signal, op, value}]}`.
+  - `op` ∈ `eq, ne, gt, gte, lt, lte, in`.
+  - `signal` is one of the typed `Signals` fields: `zone_rank`, `temp_level`, `current_level`, `quick.*`, `changed_from_baseline`, `service_overdue`, `breakdown`.
+- **Evaluation:** by a pure function with an operator table. Unknown signals or ops fail schema validation at load time.
+- **Machine limits:** `machine.custom_limits {ab, bc, cd}`, when present, overrides the class boundaries. These are validated as `0 < ab < bc < cd ≤ 50`.
 
 ## 5. AI layer (`app/adapters/ai/`, split into small modules)
 - `client.py`: a `TextModel` Protocol with a `GeminiModel` implementation (`google-genai`; `GEMINI_MODEL` env, default `gemini-2.5-flash`; key from `GEMINI_API_KEY`; 8 s timeout; structured JSON output via `response_schema`).

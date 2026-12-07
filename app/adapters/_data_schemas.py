@@ -1,10 +1,13 @@
 """Pydantic v2 validation schemas for knowledge-base JSON files."""
 
 from datetime import datetime
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.domain.models import LocalizedText, ReadingMode
+from app.adapters._rule_schemas import RuleGroupSchema
+from app.domain.constants import MAX_VIBRATION_LIMIT
+from app.domain.models import LocalizedText, ReadingMode, ZoneBoundaries
 
 
 class LocalizedSchema(BaseModel):
@@ -51,6 +54,7 @@ class FaultSchema(BaseModel):
     cause: LocalizedSchema
     checks: list[LocalizedSchema] = Field(min_length=1)
     task: FaultTaskSchema
+    when: RuleGroupSchema
 
 
 class SafetyStepSchema(BaseModel):
@@ -88,6 +92,26 @@ class DriftSchema(BaseModel):
     hours_per_day: float = 0.0
 
 
+class CustomLimitsSchema(BaseModel):
+    """Custom vibration zone overrides validated 0 < ab < bc < cd <= 50."""
+
+    model_config = ConfigDict(extra="forbid")
+    ab: float = Field(gt=0, le=MAX_VIBRATION_LIMIT)
+    bc: float = Field(gt=0, le=MAX_VIBRATION_LIMIT)
+    cd: float = Field(gt=0, le=MAX_VIBRATION_LIMIT)
+
+    @model_validator(mode="after")
+    def check_order(self) -> Self:
+        """Ensure strictly increasing limits."""
+        if not (0 < self.ab < self.bc < self.cd <= MAX_VIBRATION_LIMIT):
+            raise ValueError("custom_limits must satisfy 0 < ab < bc < cd <= 50.")
+        return self
+
+    def to_domain(self) -> ZoneBoundaries:
+        """Convert to domain ZoneBoundaries."""
+        return ZoneBoundaries(ab=self.ab, bc=self.bc, cd=self.cd)
+
+
 class ReadingSchema(BaseModel):
     """Sample reading JSON schema."""
 
@@ -113,4 +137,5 @@ class SampleMachineSchema(BaseModel):
     rated_current_a: float = Field(gt=0)
     criticality: CriticalitySchema
     drift: DriftSchema
+    custom_limits: CustomLimitsSchema | None = None
     readings: list[ReadingSchema] = Field(min_length=1)

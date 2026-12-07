@@ -1,9 +1,10 @@
 """Risk scoring, full machine assessment, and fleet priority sorting."""
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import datetime
 
+from app.domain.baseline import BaselineResult, compute_baseline
 from app.domain.constants import (
     CONSEQUENCE_BASE,
     CONSEQUENCE_BOTTLENECK,
@@ -28,8 +29,10 @@ from app.domain.models import (
     Zone,
 )
 from app.domain.quick_check import resolve_latest_zone
+from app.domain.rules_engine import RuleSpec
 from app.domain.trend import TrendResult, compute_trend
 from app.domain.verdict import determine_verdict
+from app.domain.zones import resolve_boundaries
 
 
 @dataclass(frozen=True)
@@ -54,6 +57,7 @@ class Assessment:
     health: int
     verdict: Verdict
     risk: RiskScore
+    baseline: BaselineResult = field(default_factory=BaselineResult)
     hint: str | None = None
 
 
@@ -71,35 +75,41 @@ def compute_risk(health: int, criticality: Criticality) -> RiskScore:
     return RiskScore(likelihood=round(likelihood, 4), consequence=consequence, priority=priority)
 
 
+def _prepare_context(
+    machine: Machine,
+    readings: Sequence[Reading],
+    class_spec: MachineClassSpec,
+    now: datetime | None,
+) -> tuple[Zone, Confidence, TrendResult, BaselineResult, Signals]:
+    """Compute zone, confidence, trend, personal baseline, and normalized signals."""
+    ordered = sorted(readings, key=lambda r: r.timestamp)
+    latest = ordered[-1]
+    boundaries = resolve_boundaries(machine, class_spec)
+    zone, confidence = resolve_latest_zone(latest, boundaries)
+    trend = compute_trend(ordered, boundaries, now=now)
+    baseline = compute_baseline(ordered, machine, boundaries)
+    signals = build_signals(latest, machine, zone, class_spec.service_interval_hours, baseline)
+    return zone, confidence, trend, baseline, signals
+
+
 def assess_machine(
     machine: Machine,
     readings: Sequence[Reading],
     class_spec: MachineClassSpec,
+    fault_specs: Sequence[RuleSpec] | Mapping[str, RuleSpec] = (),
     now: datetime | None = None,
 ) -> Assessment:
     """Run the full deterministic assessment pipeline for a machine."""
     if not readings:
         raise InvalidInputError(f"Machine '{machine.name}' has no readings to assess.")
-    ordered = sorted(readings, key=lambda r: r.timestamp)
-    latest = ordered[-1]
-    zone, confidence = resolve_latest_zone(latest, class_spec.boundaries)
-    trend = compute_trend(ordered, class_spec.boundaries, now=now)
-    signals = build_signals(latest, machine, zone, class_spec.service_interval_hours)
-    faults = detect_faults(signals)
-    health = compute_health(signals, trend)
-    decision = determine_verdict(signals, trend, faults, health, confidence)
+    zone, conf, trend, base, sig = _prepare_context(machine, readings, class_spec, now)
+    rules = fault_specs.values() if isinstance(fault_specs, Mapping) else fault_specs
+    faults = detect_faults(sig, rules)
+    health = compute_health(sig, trend)
+    dec = determine_verdict(sig, trend, faults, health, conf)
     risk = compute_risk(health, machine.criticality)
     return Assessment(
-        machine=machine,
-        zone=zone,
-        confidence=confidence,
-        trend=trend,
-        signals=signals,
-        faults=faults,
-        health=health,
-        verdict=decision.verdict,
-        risk=risk,
-        hint=decision.hint,
+        machine, zone, conf, trend, sig, faults, health, dec.verdict, risk, base, dec.hint
     )
 
 

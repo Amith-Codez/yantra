@@ -45,8 +45,8 @@ def test_consequence_clamping_and_priority_sorting() -> None:
             _NOW, ReadingMode.METER, 3.0, bearing_temp_c=45.0, ambient_temp_c=30.0, current_a=15.0
         )
     ]
-    a_b = assess_machine(m_b, r_c, cls, now=_NOW)
-    a_a = assess_machine(m_a, r_c, cls, now=_NOW)
+    a_b = assess_machine(m_b, r_c, cls, kb.faults, now=_NOW)
+    a_a = assess_machine(m_a, r_c, cls, kb.faults, now=_NOW)
     ordered = sort_assessments([a_b, a_a])
     assert [a.machine.name for a in ordered] == ["Alpha", "Beta"]
 
@@ -72,7 +72,9 @@ def test_scheduler_immediate_capacity_deadline_and_healthy() -> None:
     """Scheduler routes STOP_NOW to immediate, respects capacity/deadlines, skips HEALTHY."""
     kb = load_knowledge_base()
     assessments = [
-        assess_machine(e.machine, e.readings, kb.machine_classes[e.machine.machine_class], now=_NOW)
+        assess_machine(
+            e.machine, e.readings, kb.machine_classes[e.machine.machine_class], kb.faults, now=_NOW
+        )
         for e in kb.sample_fleet
     ]
     tight_windows = [

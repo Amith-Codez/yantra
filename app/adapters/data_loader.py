@@ -94,6 +94,7 @@ def _parse_faults(data_dir: Path) -> dict[str, FaultSpec]:
                 est_hours=parsed.task.est_hours,
                 parts=tuple(parsed.task.parts),
             ),
+            when=parsed.when.to_domain(),
         )
     return result
 
@@ -142,6 +143,7 @@ def _to_machine(parsed: SampleMachineSchema) -> Machine:
             current_per_day=parsed.drift.current_per_day,
             hours_per_day=parsed.drift.hours_per_day,
         ),
+        custom_limits=parsed.custom_limits.to_domain() if parsed.custom_limits else None,
     )
 
 

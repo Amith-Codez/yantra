@@ -1,7 +1,9 @@
-"""Fault signature rules and signal extraction with explainable evidence."""
+"""Signal extraction and declarative fault detection."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
+from app.domain.baseline import BaselineResult
 from app.domain.constants import (
     BEARING_TEMP_CRITICAL_C,
     CURRENT_RATIO_CRITICAL,
@@ -11,15 +13,15 @@ from app.domain.constants import (
     TEMP_RISE_WARN_C,
 )
 from app.domain.models import (
-    HeatLevel,
     Machine,
     QuickCheckInput,
     Reading,
     ReadingMode,
     SeverityFlag,
-    SoundLevel,
     Zone,
 )
+from app.domain.rules_engine import RuleSpec, ScalarValue, evaluate_rules
+from app.domain.zones import zone_rank
 
 
 @dataclass(frozen=True)
@@ -41,7 +43,7 @@ class FiredFault:
 
 @dataclass(frozen=True)
 class Signals:
-    """Normalized signal flags derived from a reading and machine spec."""
+    """Normalized signal flags derived from a reading, baseline, and machine spec."""
 
     zone: Zone
     temp_rise: float | None = None
@@ -55,6 +57,10 @@ class Signals:
     service_interval_hours: int = 0
     quick_check: QuickCheckInput | None = None
     breakdown: bool = False
+    changed_from_baseline: bool = False
+    temp_above_baseline: bool = False
+    baseline_vib_delta: float | None = None
+    baseline_temp_delta: float | None = None
 
 
 def _eval_temp(bearing: float | None, ambient: float | None) -> tuple[float | None, SeverityFlag]:
@@ -84,117 +90,81 @@ def _eval_current(
     return ratio, SeverityFlag.NORMAL, (not breakdown) and (ratio < CURRENT_RATIO_UNDERLOAD)
 
 
-def build_signals(
-    reading: Reading, machine: Machine, zone: Zone, default_service_interval_hours: int
-) -> Signals:
-    """Build normalized Signals value object from the latest reading and machine."""
+def _prepare_metrics(
+    reading: Reading, machine: Machine, default_service_interval_hours: int
+) -> tuple[float | None, SeverityFlag, float | None, SeverityFlag, bool, bool, int, bool]:
+    """Compute temperature, current, and service status metrics."""
     temp_rise, temp_status = _eval_temp(reading.bearing_temp_c, reading.ambient_temp_c)
     breakdown = reading.breakdown or reading.mode == ReadingMode.BREAKDOWN
-    current_ratio, current_status, underload = _eval_current(
+    ratio, curr_status, underload = _eval_current(
         reading.current_a, machine.rated_current_a, breakdown
     )
-    interval = (
-        machine.service_interval_hours
-        if machine.service_interval_hours is not None
-        else default_service_interval_hours
-    )
+    interval = machine.service_interval_hours or default_service_interval_hours
     hours = reading.hours_since_service
+    overdue = hours is not None and hours >= interval
+    rise_r = round(temp_rise, 2) if temp_rise is not None else None
+    ratio_r = round(ratio, 3) if ratio is not None else None
+    return rise_r, temp_status, ratio_r, curr_status, underload, overdue, interval, breakdown
+
+
+def build_signals(
+    reading: Reading,
+    machine: Machine,
+    zone: Zone,
+    default_service_interval_hours: int,
+    baseline: BaselineResult | None = None,
+) -> Signals:
+    """Build normalized Signals value object from latest reading, machine, and baseline."""
+    rise_r, temp_st, ratio_r, curr_st, under, overdue, interval, brk = _prepare_metrics(
+        reading, machine, default_service_interval_hours
+    )
+    b = baseline or BaselineResult()
     return Signals(
-        zone=zone,
-        temp_rise=round(temp_rise, 2) if temp_rise is not None else None,
-        bearing_temp_c=reading.bearing_temp_c,
-        temp_status=temp_status,
-        current_ratio=round(current_ratio, 3) if current_ratio is not None else None,
-        current_status=current_status,
-        underload=underload,
-        service_overdue=hours is not None and hours >= interval,
-        hours_since_service=hours,
-        service_interval_hours=interval,
-        quick_check=reading.quick_check,
-        breakdown=breakdown,
+        zone,
+        rise_r,
+        reading.bearing_temp_c,
+        temp_st,
+        ratio_r,
+        curr_st,
+        under,
+        overdue,
+        reading.hours_since_service,
+        interval,
+        reading.quick_check,
+        brk,
+        b.changed_from_baseline,
+        b.temp_above_baseline,
+        b.vibration_delta,
+        b.temp_rise_delta,
     )
 
 
-def _temp_evidence(signals: Signals, threshold: float) -> FaultEvidence:
-    """Select bearing_temp_c or temp_rise evidence item."""
-    if signals.bearing_temp_c is not None and signals.bearing_temp_c >= BEARING_TEMP_CRITICAL_C:
-        return FaultEvidence("bearing_temp_c", signals.bearing_temp_c, BEARING_TEMP_CRITICAL_C)
-    value = signals.temp_rise if signals.temp_rise is not None else 0.0
-    return FaultEvidence("temp_rise", value, threshold)
-
-
-def _detect_bearing_or_lube(signals: Signals) -> FiredFault | None:
-    """Evaluate bearing failure or lubrication fault signatures."""
+def signals_to_dict(signals: Signals) -> dict[str, ScalarValue]:
+    """Convert Signals into the typed dictionary consumed by the rule engine."""
     qc = signals.quick_check
-    qc_bearing = qc is not None and qc.sound == SoundLevel.GRINDING and qc.heat == HeatLevel.TOO_HOT
-    if signals.zone == Zone.D and signals.temp_status == SeverityFlag.CRITICAL:
-        ev = (
-            FaultEvidence("zone", signals.zone.value, Zone.D.value),
-            _temp_evidence(signals, TEMP_RISE_CRITICAL_C),
-        )
-        return FiredFault("bearing_failure", ev)
-    if qc_bearing:
-        ev_qc = (
-            FaultEvidence(
-                "quick_check.sound", SoundLevel.GRINDING.value, SoundLevel.GRINDING.value
-            ),
-            FaultEvidence("quick_check.heat", HeatLevel.TOO_HOT.value, HeatLevel.TOO_HOT.value),
-        )
-        return FiredFault("bearing_failure", ev_qc)
-    if signals.zone in (Zone.C, Zone.D) and signals.temp_status != SeverityFlag.NORMAL:
-        ev_lube = (
-            FaultEvidence("zone", signals.zone.value, Zone.C.value),
-            _temp_evidence(signals, TEMP_RISE_WARN_C),
-        )
-        return FiredFault("lubrication", ev_lube)
-    return None
+    return {
+        "zone_rank": zone_rank(signals.zone),
+        "temp_level": signals.temp_status.value,
+        "current_level": signals.current_status.value,
+        "underload": signals.underload,
+        "service_overdue": signals.service_overdue,
+        "changed_from_baseline": signals.changed_from_baseline,
+        "temp_above_baseline": signals.temp_above_baseline,
+        "breakdown": signals.breakdown,
+        "quick.sound": qc.sound.value if qc is not None else None,
+        "quick.heat": qc.heat.value if qc is not None else None,
+        "quick.shaking": qc.shaking.value if qc is not None else None,
+        "quick.leak_or_smell": qc.leak_or_smell if qc is not None else None,
+    }
 
 
-def _detect_zone_faults(signals: Signals) -> list[FiredFault]:
-    """Evaluate zone- and temperature-driven fault signatures."""
-    fired: list[FiredFault] = []
-    if (primary := _detect_bearing_or_lube(signals)) is not None:
-        fired.append(primary)
-    qc_heat_ok = signals.quick_check is None or signals.quick_check.heat == HeatLevel.COOL
-    is_bearing = primary is not None and primary.fault_id == "bearing_failure"
-    if (
-        not is_bearing
-        and qc_heat_ok
-        and signals.zone in (Zone.C, Zone.D)
-        and signals.temp_status == SeverityFlag.NORMAL
-        and signals.current_status == SeverityFlag.NORMAL
-    ):
-        ev_mech = (FaultEvidence("zone", signals.zone.value, Zone.C.value),)
-        fired.append(FiredFault("mechanical_looseness_misalignment_imbalance", ev_mech))
-    return fired
-
-
-def detect_faults(signals: Signals) -> tuple[FiredFault, ...]:
-    """Evaluate all fault-signature rules against normalized signals."""
-    fired = _detect_zone_faults(signals)
-    if signals.current_status != SeverityFlag.NORMAL and signals.current_ratio is not None:
-        thresh = (
-            CURRENT_RATIO_CRITICAL
-            if signals.current_status == SeverityFlag.CRITICAL
-            else CURRENT_RATIO_WARN
+def detect_faults(signals: Signals, rules: Iterable[RuleSpec]) -> tuple[FiredFault, ...]:
+    """Evaluate declarative fault rules from faults.json against Signals."""
+    hits = evaluate_rules(signals_to_dict(signals), rules)
+    return tuple(
+        FiredFault(
+            fault_id=fault_id,
+            evidence=tuple(FaultEvidence(field, val, thresh) for field, val, thresh in ev_items),
         )
-        fired.append(
-            FiredFault("overload", (FaultEvidence("current_ratio", signals.current_ratio, thresh),))
-        )
-    if signals.underload and signals.current_ratio is not None:
-        ev_u = (FaultEvidence("current_ratio", signals.current_ratio, CURRENT_RATIO_UNDERLOAD),)
-        fired.append(FiredFault("underload_belt_slip", ev_u))
-    if signals.service_overdue and signals.hours_since_service is not None:
-        ev_s = (
-            FaultEvidence(
-                "hours_since_service", signals.hours_since_service, signals.service_interval_hours
-            ),
-        )
-        fired.append(FiredFault("service_due", ev_s))
-    if signals.quick_check is not None and signals.quick_check.leak_or_smell:
-        fired.append(
-            FiredFault("leak_or_smell", (FaultEvidence("quick_check.leak_or_smell", True, True),))
-        )
-    if signals.breakdown:
-        fired.append(FiredFault("breakdown", (FaultEvidence("breakdown", True, True),)))
-    return tuple(fired)
+        for fault_id, ev_items in hits
+    )

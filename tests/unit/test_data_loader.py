@@ -28,7 +28,9 @@ def test_knowledge_base_completeness_and_verdict_coverage() -> None:
 
     now = datetime(2026, 12, 7, 18, 0, tzinfo=UTC)
     assessments = [
-        assess_machine(e.machine, e.readings, kb.machine_classes[e.machine.machine_class], now=now)
+        assess_machine(
+            e.machine, e.readings, kb.machine_classes[e.machine.machine_class], kb.faults, now=now
+        )
         for e in kb.sample_fleet
     ]
     assert len(assessments) == 8

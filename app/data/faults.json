@@ -27,6 +27,22 @@
       },
       "est_hours": 3.0,
       "parts": ["Replacement bearing", "High-temp bearing grease", "Shaft seal"]
+    },
+    "when": {
+      "any": [
+        {
+          "all": [
+            {"signal": "zone_rank", "op": "eq", "value": 3},
+            {"signal": "temp_level", "op": "eq", "value": "critical"}
+          ]
+        },
+        {
+          "all": [
+            {"signal": "quick.sound", "op": "eq", "value": "grinding"},
+            {"signal": "quick.heat", "op": "eq", "value": "too_hot"}
+          ]
+        }
+      ]
     }
   },
   {
@@ -57,6 +73,23 @@
       },
       "est_hours": 1.0,
       "parts": ["Bearing grease (NLGI 2)", "Lint-free wipes"]
+    },
+    "when": {
+      "all": [
+        {"signal": "zone_rank", "op": "gte", "value": 2},
+        {
+          "any": [
+            {"signal": "temp_level", "op": "in", "value": ["warn", "critical"]},
+            {"signal": "temp_above_baseline", "op": "eq", "value": true}
+          ]
+        },
+        {
+          "any": [
+            {"signal": "zone_rank", "op": "lt", "value": 3},
+            {"signal": "temp_level", "op": "ne", "value": "critical"}
+          ]
+        }
+      ]
     }
   },
   {
@@ -87,6 +120,15 @@
       },
       "est_hours": 2.0,
       "parts": ["Alignment shims", "Spring washers / locknuts"]
+    },
+    "when": {
+      "all": [
+        {"signal": "zone_rank", "op": "gte", "value": 2},
+        {"signal": "temp_level", "op": "eq", "value": "normal"},
+        {"signal": "temp_above_baseline", "op": "eq", "value": false},
+        {"signal": "current_level", "op": "eq", "value": "normal"},
+        {"signal": "quick.heat", "op": "ne", "value": "too_hot"}
+      ]
     }
   },
   {
@@ -117,6 +159,11 @@
       },
       "est_hours": 1.5,
       "parts": ["Replacement tool insert (if worn)"]
+    },
+    "when": {
+      "all": [
+        {"signal": "current_level", "op": "in", "value": ["warn", "critical"]}
+      ]
     }
   },
   {
@@ -147,6 +194,11 @@
       },
       "est_hours": 1.0,
       "parts": ["Matched V-belt set"]
+    },
+    "when": {
+      "all": [
+        {"signal": "underload", "op": "eq", "value": true}
+      ]
     }
   },
   {
@@ -172,6 +224,11 @@
       },
       "est_hours": 2.0,
       "parts": ["Lubricating oil", "Oil/air filter", "Grease cartridge"]
+    },
+    "when": {
+      "all": [
+        {"signal": "service_overdue", "op": "eq", "value": true}
+      ]
     }
   },
   {
@@ -202,6 +259,11 @@
       },
       "est_hours": 1.5,
       "parts": ["Oil seal / O-ring kit", "Hose clamp"]
+    },
+    "when": {
+      "all": [
+        {"signal": "quick.leak_or_smell", "op": "eq", "value": true}
+      ]
     }
   },
   {
@@ -232,6 +294,11 @@
       },
       "est_hours": 4.0,
       "parts": ["To be confirmed after inspection"]
+    },
+    "when": {
+      "all": [
+        {"signal": "breakdown", "op": "eq", "value": true}
+      ]
     }
   }
 ]

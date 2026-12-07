@@ -1,8 +1,28 @@
-"""ISO 10816 / 20816 vibration zone classification."""
+"""ISO 10816 / 20816 vibration zone classification and custom limit validation."""
 
-from app.domain.models import InvalidInputError, Zone, ZoneBoundaries
+from app.domain.constants import MAX_VIBRATION_LIMIT
+from app.domain.models import InvalidInputError, Machine, MachineClassSpec, Zone, ZoneBoundaries
 
 _ZONE_ORDER: dict[Zone, int] = {Zone.A: 0, Zone.B: 1, Zone.C: 2, Zone.D: 3}
+
+
+def validate_boundaries(boundaries: ZoneBoundaries) -> ZoneBoundaries:
+    """Ensure zone boundaries satisfy 0 < ab < bc < cd <= 50."""
+    ab, bc, cd = boundaries.ab, boundaries.bc, boundaries.cd
+    if not (0 < ab < bc < cd <= MAX_VIBRATION_LIMIT):
+        msg = (
+            f"Invalid zone boundaries ({ab}, {bc}, {cd}); "
+            f"expected 0 < ab < bc < cd <= {MAX_VIBRATION_LIMIT}."
+        )
+        raise InvalidInputError(msg)
+    return boundaries
+
+
+def resolve_boundaries(machine: Machine, class_spec: MachineClassSpec) -> ZoneBoundaries:
+    """Return validated machine custom limits if set, otherwise class boundaries."""
+    if machine.custom_limits is not None:
+        return validate_boundaries(machine.custom_limits)
+    return class_spec.boundaries
 
 
 def classify_vibration(vibration_rms: float, boundaries: ZoneBoundaries) -> Zone:

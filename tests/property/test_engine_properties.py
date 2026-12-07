@@ -3,14 +3,17 @@
 from datetime import UTC, datetime, timedelta
 
 from app.adapters.data_loader import load_knowledge_base
-from app.domain.faults import FaultEvidence, FiredFault, build_signals
+from app.domain.faults import FaultEvidence, FiredFault, Signals, build_signals, detect_faults
 from app.domain.health import compute_health
 from app.domain.models import (
     Criticality,
     Language,
     Machine,
+    QuickCheckInput,
     Reading,
     ReadingMode,
+    SeverityFlag,
+    Zone,
     ZoneBoundaries,
 )
 from app.domain.risk import assess_machine
@@ -119,6 +122,7 @@ def test_scheduler_never_exceeds_window_capacity(
             ),
             [Reading(_BASE, ReadingMode.METER, vibration_rms=v, hours_since_service=2100.0)],
             cls,
+            kb.faults,
             now=_BASE,
         )
         for i, v in enumerate(vibs)
@@ -160,3 +164,23 @@ def test_workorder_safety_and_closing_invariants(fault_ids: list[str], lang: Lan
     assert all(s.kind == StepKind.SAFETY for s in wo.steps[:4])
     assert [s.id for s in wo.steps[-2:]] == ["C1", "C2"]
     assert all(s.kind == StepKind.CLOSING for s in wo.steps[-2:])
+
+
+@given(
+    sig=st.builds(
+        Signals,
+        zone=st.sampled_from(list(Zone)),
+        temp_status=st.sampled_from(list(SeverityFlag)),
+        current_status=st.sampled_from(list(SeverityFlag)),
+        underload=st.booleans(),
+        service_overdue=st.booleans(),
+        changed_from_baseline=st.booleans(),
+        temp_above_baseline=st.booleans(),
+        breakdown=st.booleans(),
+        quick_check=st.just(QuickCheckInput()),
+    )
+)
+def test_rule_engine_is_deterministic(sig: Signals) -> None:
+    """Evaluating faults.json rules on identical Signals always yields identical results."""
+    rules = tuple(load_knowledge_base().faults.values())
+    assert detect_faults(sig, rules) == detect_faults(sig, rules)

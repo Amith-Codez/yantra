@@ -42,6 +42,8 @@ def determine_verdict(
         (signals.zone == Zone.B and trend.status == TrendStatus.WORSENING)
         or has_warn
         or len(faults) > 0
+        or signals.changed_from_baseline
+        or signals.temp_above_baseline
     ):
         return VerdictDecision(verdict=Verdict.WATCH, hint=hint)
 
