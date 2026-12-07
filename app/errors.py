@@ -1,6 +1,7 @@
 """Unified DomainError hierarchy and FastAPI central exception handlers."""
 
 import logging
+from typing import cast
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -45,17 +46,15 @@ def _domain_status(exc: DomainError) -> int:
 
 
 async def _handle_domain_error(_request: Request, exc: Exception) -> JSONResponse:
-    if not isinstance(exc, DomainError):
-        return await _handle_unexpected_error(_request, exc)
+    err = cast(DomainError, exc)
     return JSONResponse(
-        status_code=_domain_status(exc), content=error_envelope(exc.code, exc.message)
+        status_code=_domain_status(err), content=error_envelope(err.code, err.message)
     )
 
 
 async def _handle_validation_error(_request: Request, exc: Exception) -> JSONResponse:
-    if not isinstance(exc, RequestValidationError):
-        return await _handle_unexpected_error(_request, exc)
-    first = exc.errors()[0] if exc.errors() else {}
+    err = cast(RequestValidationError, exc)
+    first = err.errors()[0] if err.errors() else {}
     loc = ".".join(str(p) for p in first.get("loc", ()))
     msg = first.get("msg", "Invalid request payload.")
     detail = f"{loc}: {msg}" if loc else str(msg)
@@ -66,11 +65,10 @@ async def _handle_validation_error(_request: Request, exc: Exception) -> JSONRes
 
 
 async def _handle_http_error(_request: Request, exc: Exception) -> JSONResponse:
-    if not isinstance(exc, StarletteHTTPException):
-        return await _handle_unexpected_error(_request, exc)
+    err = cast(StarletteHTTPException, exc)
     return JSONResponse(
-        status_code=exc.status_code,
-        content=error_envelope("http_error", str(exc.detail)),
+        status_code=err.status_code,
+        content=error_envelope("http_error", str(err.detail)),
     )
 
 

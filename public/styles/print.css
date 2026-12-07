@@ -1,0 +1,6 @@
+@media print{
+.topbar,.danger-banner,.no-print,.toast-region,dialog{display:none !important}
+body{background:#fff;color:#000}
+.container{max-width:100%;padding:0}
+.card,.step-item{box-shadow:none;break-inside:avoid;border-color:#333}
+}

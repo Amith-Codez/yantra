@@ -1,14 +1,45 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Yantra — Machine-Health Copilot</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#111111" />
+    <meta name="description" content="Yantra — Shop-floor machine health copilot for MSME factories." />
+    <title>Yantra — Machine Health Copilot</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="stylesheet" href="/styles/tokens.css" />
+    <link rel="stylesheet" href="/styles/base.css" />
+    <link rel="stylesheet" href="/styles/layout.css" />
+    <link rel="stylesheet" href="/styles/components.css" />
+    <link rel="stylesheet" href="/styles/motion.css" />
+    <link rel="stylesheet" href="/styles/print.css" media="print" />
   </head>
   <body>
-    <main>
-      <h1>Yantra</h1>
-      <p>Machine-Health Copilot API is running.</p>
-    </main>
+    <a href="#main-content" class="skip-link" id="skip-link">Skip to main content</a>
+
+    <header class="topbar" id="app-header">
+      <div class="topbar-inner">
+        <a href="#/fleet" class="brand" id="brand-link">
+          <img src="/icons/icon.svg" alt="" class="brand-icon" width="32" height="32" />
+          <span class="brand-name" id="brand-name">Yantra</span>
+        </a>
+        <div class="topbar-actions" id="topbar-actions"></div>
+      </div>
+      <nav class="main-nav" id="main-nav" aria-label="Primary"></nav>
+    </header>
+
+    <div id="danger-banner-slot" aria-live="polite"></div>
+
+    <main id="main-content" class="container" tabindex="-1"></main>
+
+    <div id="live-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <dialog id="check-dialog" class="bottom-sheet" closedby="any" aria-labelledby="check-dialog-title"></dialog>
+    <dialog id="confirm-dialog" class="confirm-dialog" closedby="any" aria-labelledby="confirm-dialog-title"></dialog>
+
+    <script type="module" src="/js/app.js"></script>
   </body>
 </html>

@@ -1,0 +1,43 @@
+// @ts-check
+/** Native <dialog> bottom-sheet and confirmation dialog controllers. */
+import { el } from "../dom.js";
+import { t } from "../i18n.js";
+
+/** @param {HTMLDialogElement} d */
+export function installLightDismissFallback(d) {
+  if ("closedBy" in HTMLDialogElement.prototype) return;
+  let down = false;
+  const out = (/** @type {PointerEvent} */ e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  d.addEventListener("pointerdown", (e) => { down = out(e); });
+  d.addEventListener("pointerup", (e) => { if (down && out(e)) d.close(""); });
+}
+
+/** @param {string} title @param {HTMLElement} body @returns {HTMLDialogElement | null} */
+export function openSheet(title, body) {
+  const d = /** @type {HTMLDialogElement | null} */ (document.getElementById("check-dialog"));
+  if (!d) return null;
+  if (!d.dataset.boundClose) { d.dataset.boundClose = "1"; installLightDismissFallback(d); d.addEventListener("close", () => { d.returnValue = ""; }); }
+  const head = el("div", { className: "row-between" }, el("h1", { id: "check-dialog-title" }, title),
+    el("button", { type: "button", className: "btn-ghost", onClick: () => d.close("") }, `✕ ${t("close_btn")}`));
+  d.replaceChildren(el("div", { className: "stack" }, head, body));
+  if (!d.open) d.showModal();
+  return d;
+}
+
+export function closeSheet() {
+  const d = /** @type {HTMLDialogElement | null} */ (document.getElementById("check-dialog"));
+  if (d && d.open) d.close("");
+}
+
+/** @param {string} title @param {string} body @param {string} okLbl @returns {Promise<boolean>} */
+export function confirmAction(title, body, okLbl) {
+  const d = /** @type {HTMLDialogElement | null} */ (document.getElementById("confirm-dialog"));
+  if (!d) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const end = (/** @type {boolean} */ ok) => { if (d.open) d.close(""); d.returnValue = ""; resolve(ok); };
+    d.replaceChildren(el("div", { className: "stack" }, el("h1", { id: "confirm-dialog-title" }, title), el("p", {}, body),
+      el("div", { className: "row-between" }, el("button", { type: "button", autofocus: true, onClick: () => end(false) }, t("cancel_btn")),
+        el("button", { type: "button", className: "btn-danger", onClick: () => end(true) }, okLbl))));
+    d.oncancel = () => resolve(false); d.showModal();
+  });
+}

@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 from app.api.deps import get_knowledge_base
 from app.config import Settings
+from app.errors import PayloadTooLargeError, RateLimitError
 from app.main import create_app
 from app.security.headers import SECURITY_HEADERS
 from fastapi.testclient import TestClient
@@ -83,3 +84,29 @@ def test_500_internal_error_hides_stack_trace() -> None:
     _assert_envelope(res.json(), "internal_error")
     assert "secret-db-password" not in res.text
     assert "Traceback" not in res.text
+
+
+def test_http_404_and_domain_error_subclasses() -> None:
+    """HTTPException and DomainError subclasses render uniform error envelopes."""
+    app = create_app(Settings())
+    client = TestClient(app)
+
+    r_404 = client.post("/api/health")
+    assert r_404.status_code == 405
+    _assert_envelope(r_404.json(), "http_error")
+
+    def _raise_rl() -> object:
+        raise RateLimitError()
+
+    app.dependency_overrides[get_knowledge_base] = _raise_rl
+    r_rl = client.get("/api/machine-classes")
+    assert r_rl.status_code == 429
+    _assert_envelope(r_rl.json(), "rate_limit_exceeded")
+
+    def _raise_big() -> object:
+        raise PayloadTooLargeError()
+
+    app.dependency_overrides[get_knowledge_base] = _raise_big
+    r_big = client.get("/api/machine-classes")
+    assert r_big.status_code == 413
+    _assert_envelope(r_big.json(), "payload_too_large")
