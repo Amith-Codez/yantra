@@ -1,9 +1,9 @@
-const CACHE = "yantra-shell-v3";
+const CACHE = "yantra-shell-v4";
 const ASSETS = [
   "/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/i18n/en.json", "/i18n/hi.json", "/i18n/mr.json",
-  "/styles/tokens.css", "/styles/base.css", "/styles/layout.css", "/styles/components.css", "/styles/motion.css", "/styles/print.css",
+  "/styles/tokens.css", "/styles/base.css", "/styles/layout.css", "/styles/components.css", "/styles/motion.css", "/styles/brand.css", "/styles/print.css",
   ...["app", "api", "dom", "format", "i18n", "icons", "plausibility", "router", "store", "voice", "why",
-    "components/bottom-sheet", "components/health-ring", "components/segmented", "components/shell", "components/tabs", "components/toast", "components/trend-chart", "components/verdict-card",
+    "components/bottom-sheet", "components/health-ring", "components/segmented", "components/shell", "components/sparks", "components/zone-gauge", "components/tabs", "components/toast", "components/trend-chart", "components/verdict-card",
     "views/welcome", "views/fleet", "views/machine", "views/week", "views/workorder", "views/settings", "views/_settings_sections", "views/check", "views/_check_panels"].map((p) => `/js/${p}.js`),
 ];
 self.addEventListener("install", (ev) => ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())));

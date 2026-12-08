@@ -1,5 +1,5 @@
 // @ts-check
-/** Control Room Welcome view: vertically centered hero & 3-step guide. */
+/** In-app "Get started" panel shown on the fleet screen until machines exist: language, sample factory, add own machines, 3 steps. */
 /** @typedef {Record<string, any>} S */
 import { el, svgEl } from "../dom.js";
 import { t } from "../i18n.js";
@@ -25,7 +25,6 @@ export function renderWelcomeView(st, acts) {
     el("div", { className: "card card-compact stack-sm" }, el("div", { className: "row" }, el("span", { className: "caps num" }, `0${n}`), icon(ic, 16)),
       el("strong", {}, t(`welcome_step_${n}`)), el("p", { className: "muted" }, t(`welcome_step_${n}_desc`))));
   const left = el("div", { className: "stack welcome-hero" },
-    el("div", { className: "row" }, el("img", { src: "/icons/icon.svg", alt: "", width: 32, height: 32 }), el("span", { className: "caps" }, t("app_name"))),
     el("h1", {}, t("welcome_head_pre"), el("span", { className: "hero-hl" }, t("welcome_head_hl"))), el("p", { className: "muted" }, t("welcome_sub")),
     el("div", { className: "chip-row" }, ...["welcome_chip_1", "welcome_chip_2", "welcome_chip_3"].map((k) => el("span", { className: "chip" }, t(k)))),
     el("div", { className: "stack-sm" }, el("span", { className: "caps" }, t("welcome_lang")), el("div", { className: "row" }, ...langs)),

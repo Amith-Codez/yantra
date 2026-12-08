@@ -13,7 +13,6 @@ import { renderFleetView } from "./views/fleet.js";
 import { renderMachineView } from "./views/machine.js";
 import { renderSettingsView } from "./views/settings.js";
 import { renderWeekView } from "./views/week.js";
-import { renderWelcomeView } from "./views/welcome.js";
 import { renderWorkOrderView } from "./views/workorder.js";
 
 let st = loadState(), woLang = st.lang, setTab = "machines", macTab = "readings";
@@ -25,7 +24,7 @@ let cls = [];
 let plan = null, wo = null;
 
 const byId = (/** @type {string} */ id) => st.machines.find((x) => x.id === id), rdOf = (/** @type {string} */ id) => st.readingsByMachine[id] || [];
-const segOf = (/** @type {string} */ s) => (st.onboarded || s === "settings" ? s : "welcome");
+const segOf = (/** @type {string} */ s) => (s === "welcome" ? "fleet" : s);
 const go = (/** @type {string} */ h) => navigate(h, window.location.hash, (x) => { window.location.hash = x; }, render);
 const commit = (/** @type {S} */ nxt) => { st = nxt; saveState(st); document.documentElement.dataset.theme = st.theme; renderShell(st, segOf((window.location.hash || "#/fleet").split("/")[1] || "fleet"), acts()); };
 const refresh1 = async (/** @type {string} */ id) => {
@@ -80,14 +79,14 @@ const acts = () => ({
   onAddWindow: (/** @type {S} */ w) => up({ ...st, windows: [...st.windows, w] }),
   onRemoveWindow: (/** @type {string} */ id) => up({ ...st, windows: st.windows.filter((w) => w.id !== id) }),
   onImportRows: async (/** @type {S[]} */ rows) => { let n = st; for (const r of rows) n = reduceAddReading(n, r.machineId, r.reading, false); commit(n); await refreshAll(); render(); },
-  onRefresh: render, onReset: () => { flt = null; commit(createInitialState()); go("#/welcome"); },
+  onRefresh: render, onReset: () => { flt = null; commit(createInitialState()); go("#/fleet"); },
 });
 
 /** @param {string} raw @param {string} param @param {S} a */
 function pick(raw, param, a) {
   const woV = st.assessmentsByMachine[param]?.verdict || null, tb = (/** @type {(k: string) => void} */ onTab, /** @type {string} */ activeTab) => ({ ...a, activeTab, onTab });
   /** @type {Record<string, () => HTMLElement>} */
-  const views = { welcome: () => renderWelcomeView(st, a), week: () => renderWeekView(st, plan, a),
+  const views = { week: () => renderWeekView(st, plan, a),
     machine: () => renderMachineView(st, param, cls, tb((k) => { macTab = k; render(); }, macTab)),
     workorder: () => renderWorkOrderView(wo, woV, woLang, (l) => { woLang = l; loadWO(param); }),
     settings: () => renderSettingsView(st, cls, tb((k) => { setTab = k; render(); }, setTab)) };
@@ -97,7 +96,7 @@ function pick(raw, param, a) {
 function render() {
   const main = document.getElementById("main-content");
   if (!main) return;
-  const a = acts(), [, raw = "fleet", param = ""] = (window.location.hash || (st.onboarded ? "#/fleet" : "#/welcome")).split("/");
+  const a = acts(), [, raw = "fleet", param = ""] = (window.location.hash || "#/fleet").split("/");
   renderShell(st, segOf(raw), a); main.replaceChildren(pick(raw, param, a));
 }
 

@@ -74,7 +74,7 @@ Optional Gemini integration (`app/adapters/ai/`) is strictly read-only sugar:
 ---
 
 ## 7. How It Works & Usage Walkthrough
-1. **Welcome**: Choose **English**, **हिंदी**, or **मराठी**, then tap **Try with sample factory** (5 realistic CNC/Press/Pump machines) or add your own fleet.
+1. **Get started (inside the app)**: The app opens straight on the Shop Floor screen. Choose **English**, **हिंदी**, or **मराठी**, then tap **Try the sample factory** (8 realistic machines) or add your own fleet.
 2. **Fleet Board**: Priority-sorted cards highlight any `STOP_NOW` emergency banner at the top. Try `+7 days` simulation (`⏩`) to watch drifting bearings escalate and `Undo` (`↩️`) to revert mistakes.
 3. **Check a Machine (`🩺`)**: Opens an accessible bottom sheet with **Quick Check** (sensory icons), **Meter** (vibration, bearing/ambient temp, amps, hours + real-time unit/typo plausibility hints), **Speak** (Web Speech mic or typed note), and instant **Report Breakdown**. Works offline via Service Worker queue.
 4. **Machine Detail**: Interactive SVG vibration trend chart across Zones A–D paired with an accessible HTML readings table, *Normal Level* baseline setter, OEM limits display, and evidence-backed fault list.

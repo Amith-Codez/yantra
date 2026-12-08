@@ -4,7 +4,7 @@
 export const STORAGE_KEY = "yantra:v1";
 
 /** @returns {S} */
-export const createInitialState = () => ({ version: 1, onboarded: false, lang: "en", theme: "dark", technicians: 2, windows: [], machines: [], readingsByMachine: {}, assessmentsByMachine: {}, lastSaved: null, pendingSyncIds: [] });
+export const createInitialState = () => ({ version: 1, onboarded: false, lang: "en", theme: "light", technicians: 2, windows: [], machines: [], readingsByMachine: {}, assessmentsByMachine: {}, lastSaved: null, pendingSyncIds: [] });
 
 /** @returns {S} */
 export function loadState() {

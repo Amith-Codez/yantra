@@ -2,10 +2,12 @@
 /** Control Room Fleet bento dashboard and toggle filter grid. */
 /** @typedef {Record<string, any>} S */
 import { renderHealthRing } from "../components/health-ring.js";
+import { renderVerdictBar } from "../components/sparks.js";
 import { renderVerdictCard } from "../components/verdict-card.js";
 import { el } from "../dom.js";
 import { getActiveLang, t } from "../i18n.js";
 import { icon } from "../icons.js";
+import { renderWelcomeView } from "./welcome.js";
 import { computeFleetStats, filterFleetMachines, toggleFilter } from "../router.js";
 
 const pri = (/** @type {S | undefined} */ a) => (a?.risk ? a.risk.priority : -1);
@@ -30,7 +32,8 @@ function hdr(stats, acts, state) {
 function bento(stats, act, onF) {
   const c = stats.counts, avgV = ["STOP_NOW", "FIX_THIS_WEEK", "WATCH"].find((v) => c[v]) || "HEALTHY";
   const h = el("div", { className: "bento-tile bento-health" }, renderHealthRing(stats.avgHealth, avgV, { size: 64, stroke: 6 }),
-    el("div", { className: "stack-sm bento-health-meta" }, el("span", { className: "caps" }, t("fleet_avg_health")), el("strong", { className: "muted" }, `${stats.total} ${t("settings_machines")}`)));
+    el("div", { className: "stack-sm bento-health-meta" }, el("span", { className: "caps" }, t("fleet_avg_health")), el("strong", { className: "muted" }, `${stats.total} ${t("settings_machines")}`),
+      renderVerdictBar(c, stats.total, t("vbar_aria", { stop: c.STOP_NOW, fix: c.FIX_THIS_WEEK, watch: c.WATCH, ok: c.HEALTHY }))));
   const tiles = ["STOP_NOW", "FIX_THIS_WEEK", "WATCH", "HEALTHY"].map((v) => el("button", {
     type: "button", className: "bento-tile filter-tile", "aria-pressed": act === v ? "true" : "false", onClick: () => onF(toggleFilter(act, v)),
   }, el("div", { className: "row" }, el("span", { className: "status-dot", dataset: { verdict: v } }), el("span", { className: "caps" }, t(`verdict_${v}`))), el("span", { className: "tile-val num" }, `${c[v] || 0}`)));
@@ -40,12 +43,11 @@ function bento(stats, act, onF) {
 /** @param {S} state @param {string | null} activeFilter @param {S} acts */
 export function renderFleetView(state, activeFilter, acts) {
   const ms = state.machines, as = state.assessmentsByMachine;
-  if (!ms.length) return el("section", { className: "card stack" }, el("h1", {}, t("fleet_title")), el("p", { className: "muted" }, t("welcome_sub")),
-    el("div", { className: "row" }, el("button", { type: "button", className: "btn-accent", onClick: acts.onLoadSample }, icon("play", 16), t("welcome_sample")), el("a", { href: "#/settings", className: "btn" }, icon("settings", 16), t("nav_settings"))));
+  if (!ms.length) return renderWelcomeView(state, acts);
   const sorted = sortM(ms, as), stats = computeFleetStats(ms, as), s0 = stats.stopMachines[0];
   const stopEl = el("div", { "aria-live": "polite" }, s0
     ? el("div", { className: "alert-chip" }, icon("alert", 16), el("span", {}, t("alert_must_stop", { names: stats.stopMachines.map((m) => m.name).join(", ") })), el("a", { href: `#/workorder/${s0.id}` }, `${t("danger_view_btn")} →`)) : null);
   const grid = el("div", { className: "fleet-grid grid-fade" }, ...filterFleetMachines(sorted, as, activeFilter)
-    .map((m) => renderVerdictCard(m, as[m.id] || null, { onCheck: acts.onOpenCheck, onOpen: acts.onOpenMachine })));
+    .map((m) => renderVerdictCard(m, as[m.id] || null, { readings: state.readingsByMachine[m.id], onCheck: acts.onOpenCheck, onOpen: acts.onOpenMachine })));
   return el("section", { className: "stack fleet-stack" }, hdr(stats, acts, state), stopEl, bento(stats, activeFilter, acts.onFilter), grid);
 }

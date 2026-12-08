@@ -1,6 +1,7 @@
 // @ts-check
 /** Control Room This Week horizontal board. */
 /** @typedef {Record<string, any>} S */
+import { renderTickMeter } from "../components/sparks.js";
 import { el } from "../dom.js";
 import { formatShortDate } from "../format.js";
 import { getActiveLang, t } from "../i18n.js";
@@ -19,7 +20,7 @@ function winCol(w, lang) {
   const hh = Number.isNaN(dt.getTime()) ? "" : ` · ${dt.toISOString().slice(11, 16)}`;
   const body = w.tasks.length ? w.tasks.map((tk) => chip(tk, lang)) : [el("p", { className: "muted" }, t("week_no_tasks"))];
   return el("section", { className: "week-col" }, el("div", { className: "stack-sm" }, el("h2", {}, `${formatShortDate(w.start, lang)}${hh}`),
-    el("span", { className: "caps num" }, t("week_cap_used", { used, cap })), el("progress", { className: "cap-bar", value: String(used), max: String(Math.max(cap, 1)) })), ...body);
+    el("span", { className: "caps num" }, t("week_cap_used", { used, cap })), renderTickMeter(used, cap)), ...body);
 }
 
 /** @param {S} st @param {(n: number) => void} onT */

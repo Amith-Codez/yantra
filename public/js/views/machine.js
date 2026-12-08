@@ -3,6 +3,7 @@
 /** @typedef {Record<string, any>} S */
 import { renderHealthRing } from "../components/health-ring.js";
 import { renderTabs } from "../components/tabs.js";
+import { renderZoneGauge } from "../components/zone-gauge.js";
 import { renderReadingsTable, renderTrendChart } from "../components/trend-chart.js";
 import { el } from "../dom.js";
 import { formatNum, formatTrendSummary, formatVerdictText } from "../format.js";
@@ -16,13 +17,13 @@ const boundsOf = (m, cls) => (m.custom_limits ? m.custom_limits : (() => { const
 
 const heldChip = (/** @type {S | null} */ a) => (a?.held_by_measurement ? el("span", { className: "held-chip" }, icon("gauge", 14), t("held_remeasure_chip")) : null);
 
-/** @param {S | null} a @param {S} m @param {S} acts */
-function hero(a, m, acts) {
+/** @param {S | null} a @param {S} m @param {S} acts @param {HTMLElement} gauge */
+function hero(a, m, acts, gauge) {
   const v = a ? a.verdict : "HEALTHY", sc = a ? a.health : 100;
   const ul = el("ul", { className: "why-list stack-sm" }, ...buildWhyItems(a, t).map((it) => el("li", { className: "why-row" }, icon(it.iconName, 16), el("span", {}, it.text))));
   if (a?.hint) ul.append(el("li", { className: "why-row muted" }, icon("alert", 16), el("span", {}, a.hint)));
-  return el("section", { className: "card stack detail-card" },
-    el("div", { className: "row" }, renderHealthRing(sc, v, { size: 84, stroke: 7 }),
+  return el("section", { className: "card stack detail-card" }, gauge,
+    el("div", { className: "row" }, renderHealthRing(sc, v, { size: 64, stroke: 6 }),
       el("div", { className: "stack-sm" }, el("div", { className: "row" }, el("span", { className: "verdict-pill", dataset: { verdict: v } }, formatVerdictText(v, t)), a ? el("span", { className: "chip num" }, t("zone_badge", { zone: a.zone })) : null),
         heldChip(a), el("p", { className: "muted" }, a ? formatTrendSummary(a.trend, t) : t("trend_need_more")))),
     el("div", { className: "row" }, el("a", { href: `#/workorder/${m.id}`, className: "btn btn-accent" }, icon("wrench", 18), t("view_workorder")),
@@ -57,6 +58,6 @@ export function renderMachineView(st, id, cls, acts) {
     ["issues", "tab_issues", () => flts.length ? el("ul", { className: "why-list stack-sm" }, ...flts.map((f) => el("li", { className: "why-row" }, icon("alert", 16), el("span", {}, faultLabel(f.fault_id, t))))) : el("p", { className: "muted" }, t("no_faults"))],
   ].map(([k, lk, panel]) => ({ id: String(k), label: t(String(lk)), panel: /** @type {() => HTMLElement} */ (panel) }));
   return el("section", { className: "stack" }, el("div", { className: "page-head" }, el("h1", {}, m.name)),
-    el("div", { className: "detail-grid" }, hero(a, m, acts), el("section", { className: "card stack-sm detail-chart-card" }, el("h2", {}, t("detail_chart_title")), renderTrendChart(r, b))),
+    el("div", { className: "detail-grid" }, hero(a, m, acts, renderZoneGauge(r, m, a, b)), el("section", { className: "card stack-sm detail-chart-card" }, el("h2", {}, t("detail_chart_title")), renderTrendChart(r, b))),
     el("section", { className: "card" }, renderTabs(items, acts.activeTab, acts.onTab, m.name)));
 }

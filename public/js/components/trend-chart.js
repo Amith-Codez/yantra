@@ -54,7 +54,7 @@ export function renderReadingsTable(readings) {
   const thead = el("thead", {}, el("tr", {}, ...["col_date", "col_mode", "col_vib", "col_temp", "col_current", "col_hours"].map((c) => el("th", { scope: "col" }, t(c)))));
   const tbody = el("tbody", {}, ...[...readings].reverse().map((r) => {
     const tmp = r.bearing_temp_c !== null && r.bearing_temp_c !== undefined ? `${formatNum(r.bearing_temp_c, 0)} / ${formatNum(r.ambient_temp_c, 0)} °C` : "—";
-    return el("tr", {}, el("td", {}, formatShortDate(r.timestamp, lang)), el("td", {}, r.mode),
+    return el("tr", {}, el("td", {}, formatShortDate(r.timestamp, lang)), el("td", {}, t(r.mode === "meter" ? "mode_meter" : "mode_quick")),
       el("td", {}, formatNum(r.vibration_rms, 2)), el("td", {}, tmp), el("td", {}, formatNum(r.current_a, 1)), el("td", {}, formatNum(r.hours_since_service, 0)));
   }));
   return el("div", { className: "chart-wrap list-defer" }, el("table", { className: "data-table" }, el("caption", { className: "visually-hidden" }, t("detail_history_title")), thead, tbody));

@@ -8,6 +8,9 @@ const DIR = { temp_above_baseline: "ev_temp_above_baseline", current_ratio: "ev_
 /** @type {Record<string, [string, string, string]>} */
 const PAIR = { temp_level: ["critical", "ev_temp_level_critical", "ev_temp_level_hot"], current_level: ["overload", "ev_current_level_overload", "ev_current_level_high"], "quick.sound": ["grinding", "ev_quick_sound_grinding", "ev_quick_sound_unusual"], "quick.heat": ["too_hot", "ev_quick_heat_too_hot", "ev_quick_heat_warm"] };
 
+/** "today" / "yesterday" / "3 days ago" in the active language. @param {number} d @param {Tr} tr */
+export const relDays = (d, tr) => (d <= 0 ? tr("when_today") : d === 1 ? tr("when_yesterday") : tr("when_days_ago", { days: d }));
+
 /** @param {string} id @param {Tr} tr */
 export const faultLabel = (id, tr) => { const k = `fault_${id}`, s = tr(k); return s === k ? id.replaceAll("_", " ") : s; };
 
@@ -50,7 +53,7 @@ export function buildWhyItems(a, tr) {
   const h = a.held_by_measurement, tl = trendTxt(a.trend, tr);
   /** @type {Array<{ iconName: string, text: string }>} */
   const out = [{ iconName: "vibration", text: tr(`why_zone_${a.zone || "A"}`) }];
-  if (h) out.push({ iconName: "gauge", text: tr("why_held_meter", { vib: h.vibration_rms, zone: h.zone, days: h.days_ago }) });
+  if (h) out.push({ iconName: "gauge", text: tr("why_held_meter", { vib: h.vibration_rms, zone: h.zone, when: relDays(h.days_ago, tr) }) });
   if (a.confidence === "low") out.push({ iconName: "alert", text: tr("why_low_conf") });
   if (tl) out.push({ iconName: "trendUp", text: tl });
   pushBase(a.baseline, tr, out); pushFaults(a.faults, tr, out);

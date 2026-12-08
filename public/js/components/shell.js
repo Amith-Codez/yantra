@@ -42,7 +42,7 @@ export function renderShell(st, seg, acts) {
   sigCache = sig;
   const side = document.getElementById("app-sidebar"), mHead = document.getElementById("mobile-header"), mNav = document.getElementById("mobile-nav"), skip = document.getElementById("skip-link");
   if (skip) skip.textContent = t("skip_to_content");
-  const show = Boolean(st.onboarded);
+  const show = true;
   if (side) { side.hidden = !show; if (show) side.replaceChildren(...sidebar(st, seg, stop, acts)); }
   if (mHead && mNav) { mHead.hidden = !show; mNav.hidden = !show; if (show) { const { top, bot } = mobile(st, seg, stop, acts); mHead.replaceChildren(...top); mNav.replaceChildren(...bot); } }
 }

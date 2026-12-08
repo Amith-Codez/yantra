@@ -6,6 +6,7 @@ import { formatTrendSummary, formatVerdictText } from "../format.js";
 import { t } from "../i18n.js";
 import { icon } from "../icons.js";
 import { renderHealthRing } from "./health-ring.js";
+import { meterSeries, renderSpark } from "./sparks.js";
 
 /** @param {S | null} a @returns {string} */
 export const pickCardReason = (a) => (!a ? t("trend_need_more")
@@ -13,7 +14,7 @@ export const pickCardReason = (a) => (!a ? t("trend_need_more")
     : a.baseline?.changed_from_baseline ? t("normal_changed", { delta: Math.round((a.baseline.vibration_delta || 0) * 10) / 10 })
       : formatTrendSummary(a.trend, t));
 
-/** @param {S} m @param {S | null} a @param {{ onCheck: (id: string) => void, onOpen: (id: string) => void }} acts */
+/** @param {S} m @param {S | null} a @param {{ readings?: S[], onCheck: (id: string) => void, onOpen: (id: string) => void }} acts */
 export function renderVerdictCard(m, a, acts) {
   const v = a?.verdict || "HEALTHY", sc = typeof a?.health === "number" ? a.health : 100, wo = v === "STOP_NOW" || v === "FIX_THIS_WEEK";
   const stop = (/** @type {Event} */ e) => e.stopPropagation();
@@ -24,6 +25,6 @@ export function renderVerdictCard(m, a, acts) {
     el("div", { className: "mc-name-wrap" }, el("span", { className: "status-dot", dataset: { verdict: v } }), el("a", { href: `#/machine/${m.id}`, className: "mc-title", onClick: stop }, m.name)),
     el("div", { className: "mc-right" }, renderHealthRing(sc, v, { size: 40, stroke: 4 }), el("span", { className: "mc-chev muted", "aria-hidden": "true" }, icon("chevron", 16))));
   return el("article", { className: "machine-card stagger-card", dataset: { verdict: v }, onClick: () => acts.onOpen(m.id) },
-    head, el("div", { className: "mc-reason clamp-2" }, pickCardReason(a)),
+    head, renderSpark(meterSeries(acts.readings || []), v, t("spark_delta_title")), el("div", { className: "mc-reason clamp-2" }, pickCardReason(a)),
     el("div", { className: "mc-foot" }, el("span", { className: "verdict-pill mc-pill-desk", dataset: { verdict: v } }, formatVerdictText(v, t)), act));
 }
