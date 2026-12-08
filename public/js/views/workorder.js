@@ -1,6 +1,8 @@
 // @ts-check
 /** Printable job-card Work Order view. */
 /** @typedef {Record<string, any>} S */
+import { renderCrumbs } from "../components/crumbs.js";
+import { renderLoadError } from "../components/load-error.js";
 import { renderSegmented } from "../components/segmented.js";
 import { showToast } from "../components/toast.js";
 import { el } from "../dom.js";
@@ -34,17 +36,17 @@ const bar = (/** @type {string} */ txt, /** @type {string} */ l, /** @type {(x: 
   renderSegmented([{ id: "en", label: "EN" }, { id: "hi", label: "हिंदी" }, { id: "mr", label: "मराठी" }], l, onL));
 };
 
-/** @param {S | null} wo @param {string | null} verdict @param {string} lang @param {(l: string) => void} onLang */
-export function renderWorkOrderView(wo, verdict, lang, onLang) {
-  if (!wo) return el("section", { className: "stack" }, el("h1", {}, t("wo_title")), el("div", { className: "skeleton" }));
+/** @param {S | null} wo @param {string | null} verdict @param {string} lang @param {(l: string) => void} onLang @param {() => void} onRetry */
+export function renderWorkOrderView(wo, verdict, lang, onLang, onRetry) {
+  if (!wo || wo.error) return el("section", { className: "stack" }, el("h1", {}, t("wo_title")), wo ? renderLoadError(wo, onRetry) : el("div", { className: "skeleton" }));
   if (!doneMap.has(wo.machine_id)) doneMap.set(wo.machine_id, new Set());
   const done = /** @type {Set<string>} */ (doneMap.get(wo.machine_id)), tot = wo.steps.length, prog = el("div", { className: "stack-sm" });
   setProg(wo.machine_id, tot, prog);
   const v = verdict || "FIX_THIS_WEEK", gEl = groupWorkOrderSteps(wo.steps).map((g) => grpEl(g, done, () => setProg(wo.machine_id, tot, prog)));
-  const head = el("section", { className: "card stack" }, el("div", { className: "page-head" },
-    el("div", { className: "stack-sm" }, el("span", { className: "caps" }, t("wo_title")), el("h1", {}, wo.machine_name)),
-    el("span", { className: "verdict-pill", dataset: { verdict: v } }, formatVerdictText(v, t))),
-  el("div", { className: "row" }, el("span", { className: "chip num" }, t("wo_hours", { hours: wo.est_hours })),
-    el("span", { className: "chip" }, `${t("wo_parts")}: ${wo.parts.length ? wo.parts.join(", ") : "—"}`)), prog);
-  return el("section", { className: "stack" }, head, el("div", { className: "card stack" }, ...gEl), bar(formatWorkOrderText(wo, t), lang, onLang));
+  const kv = (/** @type {string} */ k, /** @type {Node | string} */ val) => el("div", { className: "kv-row" }, el("dt", {}, t(k)), el("dd", {}, val));
+  const head = el("section", { className: "card stack wo-head" }, el("div", { className: "stack-sm" }, el("span", { className: "caps" }, t("wo_title")), el("h1", {}, wo.machine_name)),
+    el("dl", { className: "kv" }, kv("wo_status", el("span", { className: "verdict-pill", dataset: { verdict: v } }, formatVerdictText(v, t))),
+      kv("wo_time", el("span", { className: "num" }, `${wo.est_hours} h`)), kv("wo_parts", wo.parts.length ? wo.parts.join(", ") : "—")), prog);
+  const crumbs = renderCrumbs([[t("nav_fleet"), "#/fleet"], [wo.machine_name, `#/machine/${wo.machine_id}`], [t("wo_title"), ""]]);
+  return el("section", { className: "stack" }, crumbs, head, el("div", { className: "card stack" }, ...gEl), bar(formatWorkOrderText(wo, t), lang, onLang));
 }

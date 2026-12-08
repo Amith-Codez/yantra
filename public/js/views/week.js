@@ -1,6 +1,7 @@
 // @ts-check
 /** Control Room This Week horizontal board. */
 /** @typedef {Record<string, any>} S */
+import { renderLoadError } from "../components/load-error.js";
 import { renderTickMeter } from "../components/sparks.js";
 import { el } from "../dom.js";
 import { formatShortDate } from "../format.js";
@@ -30,15 +31,21 @@ const stepper = (st, onT) => {
   return el("div", { className: "row" }, el("span", { className: "caps" }, t("week_techs")), el("div", { className: "stepper" }, b("tech_dec", n <= 1, -1, "−"), el("span", { className: "num" }, `${n}`), b("tech_inc", n >= 20, 1, "+")));
 };
 
-/** @param {S} st @param {S | null} plan @param {{ onTechChange: (n: number) => void }} acts */
-export function renderWeekView(st, plan, acts) {
-  const lang = getActiveLang(), head = el("div", { className: "page-head" }, el("h1", {}, t("week_title")), stepper(st, acts.onTechChange));
-  if (!plan) return el("section", { className: "stack" }, head, el("div", { className: "skeleton" }));
+/** @param {S} plan @param {string} lang @returns {HTMLElement[]} */
+function boardCols(plan, lang) {
   /** @type {HTMLElement[]} */
   const cols = [];
   if (plan.immediate?.length) cols.push(el("section", { className: "week-col", dataset: { kind: "now" } }, el("div", { className: "row" }, icon("alert", 18), el("h2", {}, t("week_now"))), ...plan.immediate.map((tk) => chip(tk, lang))));
   for (const w of plan.windows || []) cols.push(winCol(w, lang));
   if (plan.unplaced?.length) cols.push(el("section", { className: "week-col", dataset: { kind: "unplaced" } }, el("h2", {}, t("week_needs_slot")),
     ...plan.unplaced.map((u) => chip(u.task, lang, t(u.reason === "after_deadline" ? "reason_after_deadline" : "reason_no_capacity", { extra: u.extra_hours_needed })))));
+  return cols;
+}
+
+/** @param {S} st @param {S | null} plan @param {{ onTechChange: (n: number) => void, onRetry: () => void }} acts */
+export function renderWeekView(st, plan, acts) {
+  const lang = getActiveLang(), head = el("div", { className: "page-head" }, el("h1", {}, t("week_title")), stepper(st, acts.onTechChange));
+  if (!plan || plan.error) return el("section", { className: "stack" }, head, plan ? renderLoadError(plan, acts.onRetry) : el("div", { className: "skeleton" }));
+  const cols = boardCols(plan, lang);
   return el("section", { className: "stack" }, head, el("div", { className: "week-board", role: "region", "aria-label": t("week_board_aria") }, ...cols));
 }

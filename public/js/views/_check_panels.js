@@ -9,7 +9,7 @@ import { isSpeechInSupported, startListening } from "../voice.js";
 
 /** @param {string} n @param {string} leg @param {Array<[string, string]>} opts @param {string} cur @param {(v: string) => void} onS */
 const rg = (n, leg, opts, cur, onS) => el("fieldset", {}, el("legend", {}, leg), el("div", { className: "qc-grid" }, ...opts.map(([v, l]) =>
-  el("div", { className: "qc-option" }, el("input", { type: "radio", id: `qc-${n}-${v}`, name: n, value: v, checked: cur === v, onChange: () => onS(v) }), el("label", { for: `qc-${n}-${v}` }, el("span", {}, l))))));
+  el("div", { className: "qc-option", dataset: { sev: String(Math.min(2, opts.findIndex((o) => o[0] === v) * (opts.length === 2 ? 2 : 1))) } }, el("input", { type: "radio", id: `qc-${n}-${v}`, name: n, value: v, checked: cur === v, onChange: () => onS(v) }), el("label", { for: `qc-${n}-${v}` }, el("span", {}, l))))));
 
 /** @param {S} d */
 export const buildQuickPanel = (d) => el("div", { className: "stack-sm" },

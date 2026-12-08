@@ -15,9 +15,10 @@ function sidebar(st, seg, stop, acts) {
   const f = seg === "fleet" || seg === "machine", dk = st.theme === "dark", ls = ["en", "hi", "mr"];
   return [brand(),
     el("button", { type: "button", className: "btn btn-accent btn-check-main", onClick: () => acts.onOpenCheck() }, icon("check", 18), t("nav_check_short")),
+    el("span", { className: "side-label", "aria-hidden": "true" }, t("side_menu")),
     el("nav", { className: "nav-list", "aria-label": "Main" }, lnk("#/fleet", "fleet", t("nav_fleet"), f, stop, "nav-item"),
       lnk("#/week", "week", t("nav_week"), seg === "week", false, "nav-item"), lnk("#/settings", "settings", t("nav_settings"), seg === "settings", false, "nav-item")),
-    el("div", { className: "sidebar-foot" },
+    el("div", { className: "sidebar-foot" }, el("span", { className: "side-label", "aria-hidden": "true" }, t("side_prefs")),
       el("button", { type: "button", className: "btn btn-ghost", onClick: () => acts.onLang(ls[(ls.indexOf(st.lang) + 1) % 3]) }, icon("globe", 18), { en: "English", hi: "हिंदी", mr: "मराठी" }[st.lang] || "English"),
       el("button", { type: "button", className: "btn btn-ghost", onClick: () => acts.onTheme(dk ? "light" : "dark") }, icon(dk ? "sun" : "moon", 18), t(dk ? "theme_light" : "theme_dark")))];
 }

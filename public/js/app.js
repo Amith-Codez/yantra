@@ -3,6 +3,7 @@
 /** @typedef {Record<string, any>} S */
 import { fetchMachineClasses, fetchSampleFleet, postAssess, postPlan, postWorkOrder } from "./api.js";
 import { renderShell } from "./components/shell.js";
+import { toLoadError } from "./components/load-error.js";
 import { showToast } from "./components/toast.js";
 import { formatVerdictText } from "./format.js";
 import { loadLanguage, t } from "./i18n.js";
@@ -45,14 +46,14 @@ const chk = (id) => openCheckSheet(st, id, async (mId, rd) => {
 
 async function loadPlan() {
   const items = st.machines.filter((m) => rdOf(m.id).length).map((m) => ({ machine: m, readings: rdOf(m.id) }));
-  plan = items.length ? await postPlan(items, st.windows, st.technicians).catch(() => null) : { immediate: [], windows: [], unplaced: [] };
+  plan = items.length ? await postPlan(items, st.windows, st.technicians).catch(toLoadError) : { immediate: [], windows: [], unplaced: [] };
   render();
 }
 
 /** @param {string} id */
 async function loadWO(id) {
   const m = byId(id), r = rdOf(id);
-  if (m && r.length) { wo = await postWorkOrder(m, r, woLang).catch(() => null); render(); }
+  if (m && r.length) { wo = null; render(); wo = await postWorkOrder(m, r, woLang).catch(toLoadError); render(); }
 }
 
 /** @param {string} id @param {number | null} v @param {number | null} tr */
@@ -86,9 +87,9 @@ const acts = () => ({
 function pick(raw, param, a) {
   const woV = st.assessmentsByMachine[param]?.verdict || null, tb = (/** @type {(k: string) => void} */ onTab, /** @type {string} */ activeTab) => ({ ...a, activeTab, onTab });
   /** @type {Record<string, () => HTMLElement>} */
-  const views = { week: () => renderWeekView(st, plan, a),
+  const views = { week: () => renderWeekView(st, plan, { ...a, onRetry: () => { plan = null; render(); loadPlan(); } }),
     machine: () => renderMachineView(st, param, cls, tb((k) => { macTab = k; render(); }, macTab)),
-    workorder: () => renderWorkOrderView(wo, woV, woLang, (l) => { woLang = l; loadWO(param); }),
+    workorder: () => renderWorkOrderView(wo, woV, woLang, (l) => { woLang = l; loadWO(param); }, () => loadWO(param)),
     settings: () => renderSettingsView(st, cls, tb((k) => { setTab = k; render(); }, setTab)) };
   return (views[segOf(raw)] || (() => renderFleetView(st, flt, a)))();
 }

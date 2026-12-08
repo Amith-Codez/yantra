@@ -245,5 +245,13 @@
   "zg_aria": "Vibration {vib} mm/s, zone {zone}",
   "zg_temp": "Bearing temp",
   "zg_load": "Motor load",
-  "zg_days": "Days to next zone"
+  "zg_days": "Days to next zone",
+  "crumbs_aria": "You are here",
+  "wo_status": "Status",
+  "wo_time": "Estimated time",
+  "side_menu": "Menu",
+  "side_prefs": "Preferences",
+  "load_failed": "Couldn't load this. Check the connection and try again.",
+  "load_rate_limited": "Too many requests at once. Wait a few seconds and try again.",
+  "load_retry": "Try again"
 }

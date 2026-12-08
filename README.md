@@ -69,7 +69,7 @@ Optional Gemini integration (`app/adapters/ai/`) is strictly read-only sugar:
 - **Backend**: Python 3.12, FastAPI, Uvicorn, Pydantic v2, pydantic-settings, optional `google-genai`
 - **Frontend**: Framework-free ES Modules (`// @ts-check` + JSDoc), modular CSS (light/dark high-contrast workbench theme, SVG trend chart, native `<dialog>` sheets, Web Speech API + Service Worker PWA, `< 80 KB` JS+CSS uncompressed)
 - **Verification**: pytest + Hypothesis + coverage, Ruff (`check` + `format`), `mypy --strict`, Node built-in test runner (`node --test`), ESLint
-- **Architecture Diagram**: See [docs/ARCHITECTURE.md](file:///Users/amithbhambhu/Projects/yantra/docs/ARCHITECTURE.md)
+- **Architecture Diagram**: See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ---
 
@@ -124,26 +124,26 @@ make check             # runs ruff check/format, mypy --strict, pytest (>=95% co
 ## 11. Scorecard
 | Criterion | What is Implemented | Key Files |
 | --- | --- | --- |
-| **1. Problem Fit & Industrial Value** | Plain-language shop-floor checks (Quick Check, Meter, Voice, CSV), EN/HI/MR UI, LOTO work orders, WhatsApp sharing, capacity-aware scheduling | [public/index.html](file:///Users/amithbhambhu/Projects/yantra/public/index.html), [public/i18n/](file:///Users/amithbhambhu/Projects/yantra/public/i18n/), [app/data/](file:///Users/amithbhambhu/Projects/yantra/app/data/) |
-| **2. Deterministic Logic & Safety** | Pure ISO/OEM zone engine, OLS trend forecast, baseline comparison, JSON fault rules with evidence, mandatory `S1–S4` & `C1–C2` work-order framing | [app/domain/](file:///Users/amithbhambhu/Projects/yantra/app/domain/), [app/adapters/data_loader.py](file:///Users/amithbhambhu/Projects/yantra/app/adapters/data_loader.py) |
-| **3. Safe, Bounded AI Usage** | Gemini strictly limited to work-order prose polish and secondary voice parsing, guarded by prompt-injection sanitization, schema checks, caching, and template fallback | [app/adapters/ai/](file:///Users/amithbhambhu/Projects/yantra/app/adapters/ai/), [app/security/sanitize.py](file:///Users/amithbhambhu/Projects/yantra/app/security/sanitize.py) |
-| **4. Accessibility & Craft** | WCAG 2.2 AA contrast, 56 px touch targets, skip link, `<dialog>` modal sheets, SVG chart + table alt, prefers-reduced-motion, offline PWA `< 80 KB` JS+CSS | [public/styles/](file:///Users/amithbhambhu/Projects/yantra/public/styles/), [public/js/](file:///Users/amithbhambhu/Projects/yantra/public/js/), [public/sw.js](file:///Users/amithbhambhu/Projects/yantra/public/sw.js) |
-| **5. Security & Reliability** | Same-origin CSP/HSTS/XFO headers, 512 KB limit (413), per-IP rate limit (429), strict Pydantic `extra="forbid"`, zero server PII | [app/security/](file:///Users/amithbhambhu/Projects/yantra/app/security/), [app/api/schemas.py](file:///Users/amithbhambhu/Projects/yantra/app/api/schemas.py), [vercel.json](file:///Users/amithbhambhu/Projects/yantra/vercel.json) |
-| **6. Testing & Maintainability** | Strict Ruff/mypy/ESLint budgets (<=200 lines/file, <=30/fn), Hypothesis property invariants, >=95% Python test coverage, Node JS tests, CI workflow | [tests/](file:///Users/amithbhambhu/Projects/yantra/tests/), [Makefile](file:///Users/amithbhambhu/Projects/yantra/Makefile), [.github/workflows/ci.yml](file:///Users/amithbhambhu/Projects/yantra/.github/workflows/ci.yml) |
+| **1. Problem Fit & Industrial Value** | Plain-language shop-floor checks (Quick Check, Meter, Voice, CSV), EN/HI/MR UI, LOTO work orders, WhatsApp sharing, capacity-aware scheduling | [public/index.html](public/index.html), [public/i18n/](public/i18n/), [app/data/](app/data/) |
+| **2. Deterministic Logic & Safety** | Pure ISO/OEM zone engine, OLS trend forecast, baseline comparison, JSON fault rules with evidence, mandatory `S1–S4` & `C1–C2` work-order framing | [app/domain/](app/domain/), [app/adapters/data_loader.py](app/adapters/data_loader.py) |
+| **3. Safe, Bounded AI Usage** | Gemini strictly limited to work-order prose polish and secondary voice parsing, guarded by prompt-injection sanitization, schema checks, caching, and template fallback | [app/adapters/ai/](app/adapters/ai/), [app/security/sanitize.py](app/security/sanitize.py) |
+| **4. Accessibility & Craft** | WCAG 2.2 AA contrast, 56 px touch targets, skip link, `<dialog>` modal sheets, SVG chart + table alt, prefers-reduced-motion, offline PWA `< 80 KB` JS+CSS | [public/styles/](public/styles/), [public/js/](public/js/), [public/sw.js](public/sw.js) |
+| **5. Security & Reliability** | Same-origin CSP/HSTS/XFO headers, 64 KB body limit (413), per-IP rate limit (429), strict Pydantic `extra="forbid"`, zero server PII | [app/security/](app/security/), [app/api/schemas.py](app/api/schemas.py), [vercel.json](vercel.json) |
+| **6. Testing & Maintainability** | Strict Ruff/mypy/ESLint budgets (<=200 lines/file, <=30/fn), Hypothesis property invariants, >=95% Python test coverage, Node JS tests, CI workflow | [tests/](tests/), [Makefile](Makefile), [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 
 ---
 
 ## 12. Requirements Traceability
 | Requirement | Feature | Files | Tests |
 | --- | --- | --- | --- |
-| ISO / OEM Vibration Zoning | Zone A–D evaluation & OEM overrides | [app/domain/zones.py](file:///Users/amithbhambhu/Projects/yantra/app/domain/zones.py), [app/data/machine_classes.json](file:///Users/amithbhambhu/Projects/yantra/app/data/machine_classes.json) | [tests/unit/test_zones_quick_check.py](file:///Users/amithbhambhu/Projects/yantra/tests/unit/test_zones_quick_check.py) |
-| No-Meter Screening | 4-tap sensory Quick Check | [app/domain/quick_check.py](file:///Users/amithbhambhu/Projects/yantra/app/domain/quick_check.py), [public/js/views/_check_panels.js](file:///Users/amithbhambhu/Projects/yantra/public/js/views/_check_panels.js) | [tests/unit/test_zones_quick_check.py](file:///Users/amithbhambhu/Projects/yantra/tests/unit/test_zones_quick_check.py) |
-| Trend & Baseline Alerts | OLS slope, days-to-next-zone, normal baseline shift | [app/domain/trend.py](file:///Users/amithbhambhu/Projects/yantra/app/domain/trend.py), [app/domain/baseline.py](file:///Users/amithbhambhu/Projects/yantra/app/domain/baseline.py) | [tests/unit/test_trend.py](file:///Users/amithbhambhu/Projects/yantra/tests/unit/test_trend.py), [tests/unit/test_baseline_rules_custom_limits.py](file:///Users/amithbhambhu/Projects/yantra/tests/unit/test_baseline_rules_custom_limits.py) |
-| Data-Driven Faults & Health | JSON rule predicates, health score, Stop/Fix/Watch verdict | [app/domain/rules_engine.py](file:///Users/amithbhambhu/Projects/yantra/app/domain/rules_engine.py), [app/domain/health.py](file:///Users/amithbhambhu/Projects/yantra/app/domain/health.py), [app/domain/verdict.py](file:///Users/amithbhambhu/Projects/yantra/app/domain/verdict.py) | [tests/unit/test_faults_health_verdict.py](file:///Users/amithbhambhu/Projects/yantra/tests/unit/test_faults_health_verdict.py), [tests/property/test_engine_properties.py](file:///Users/amithbhambhu/Projects/yantra/tests/property/test_engine_properties.py) |
-| Weekly Planning | Risk prioritization & capacity-constrained bin packing | [app/domain/risk.py](file:///Users/amithbhambhu/Projects/yantra/app/domain/risk.py), [app/domain/scheduler.py](file:///Users/amithbhambhu/Projects/yantra/app/domain/scheduler.py), [public/js/views/week.js](file:///Users/amithbhambhu/Projects/yantra/public/js/views/week.js) | [tests/unit/test_risk_scheduler.py](file:///Users/amithbhambhu/Projects/yantra/tests/unit/test_risk_scheduler.py) |
-| Multilingual LOTO Work Orders | `S1–S4`, checks, tasks, `C1–C2`, EN/HI/MR + WhatsApp + TTS | [app/domain/workorder.py](file:///Users/amithbhambhu/Projects/yantra/app/domain/workorder.py), [public/js/views/workorder.js](file:///Users/amithbhambhu/Projects/yantra/public/js/views/workorder.js) | [tests/unit/test_workorder_voice.py](file:///Users/amithbhambhu/Projects/yantra/tests/unit/test_workorder_voice.py), [tests/service/test_services.py](file:///Users/amithbhambhu/Projects/yantra/tests/service/test_services.py) |
-| Plausibility & CSV Batch | Real-time meter hints & line-by-line CSV parser | [public/js/plausibility.js](file:///Users/amithbhambhu/Projects/yantra/public/js/plausibility.js), [public/js/views/_settings_sections.js](file:///Users/amithbhambhu/Projects/yantra/public/js/views/_settings_sections.js) | [tests/js/plausibility.test.mjs](file:///Users/amithbhambhu/Projects/yantra/tests/js/plausibility.test.mjs) |
-| API Contracts & Hardening | 7 FastAPI endpoints, error envelopes, security headers | [app/api/](file:///Users/amithbhambhu/Projects/yantra/app/api/), [app/security/](file:///Users/amithbhambhu/Projects/yantra/app/security/) | [tests/api/](file:///Users/amithbhambhu/Projects/yantra/tests/api/), [tests/security/test_security.py](file:///Users/amithbhambhu/Projects/yantra/tests/security/test_security.py) |
+| ISO / OEM Vibration Zoning | Zone A–D evaluation & OEM overrides | [app/domain/zones.py](app/domain/zones.py), [app/data/machine_classes.json](app/data/machine_classes.json) | [tests/unit/test_zones_quick_check.py](tests/unit/test_zones_quick_check.py) |
+| No-Meter Screening | 4-tap sensory Quick Check | [app/domain/quick_check.py](app/domain/quick_check.py), [public/js/views/_check_panels.js](public/js/views/_check_panels.js) | [tests/unit/test_zones_quick_check.py](tests/unit/test_zones_quick_check.py) |
+| Trend & Baseline Alerts | OLS slope, days-to-next-zone, normal baseline shift | [app/domain/trend.py](app/domain/trend.py), [app/domain/baseline.py](app/domain/baseline.py) | [tests/unit/test_trend.py](tests/unit/test_trend.py), [tests/unit/test_baseline_rules_custom_limits.py](tests/unit/test_baseline_rules_custom_limits.py) |
+| Data-Driven Faults & Health | JSON rule predicates, health score, Stop/Fix/Watch verdict | [app/domain/rules_engine.py](app/domain/rules_engine.py), [app/domain/health.py](app/domain/health.py), [app/domain/verdict.py](app/domain/verdict.py) | [tests/unit/test_faults_health_verdict.py](tests/unit/test_faults_health_verdict.py), [tests/property/test_engine_properties.py](tests/property/test_engine_properties.py) |
+| Weekly Planning | Risk prioritization & capacity-constrained bin packing | [app/domain/risk.py](app/domain/risk.py), [app/domain/scheduler.py](app/domain/scheduler.py), [public/js/views/week.js](public/js/views/week.js) | [tests/unit/test_risk_scheduler.py](tests/unit/test_risk_scheduler.py) |
+| Multilingual LOTO Work Orders | `S1–S4`, checks, tasks, `C1–C2`, EN/HI/MR + WhatsApp + TTS | [app/domain/workorder.py](app/domain/workorder.py), [public/js/views/workorder.js](public/js/views/workorder.js) | [tests/unit/test_workorder_voice.py](tests/unit/test_workorder_voice.py), [tests/service/test_services.py](tests/service/test_services.py) |
+| Plausibility & CSV Batch | Real-time meter hints & line-by-line CSV parser | [public/js/plausibility.js](public/js/plausibility.js), [public/js/views/_settings_sections.js](public/js/views/_settings_sections.js) | [tests/js/plausibility.test.mjs](tests/js/plausibility.test.mjs) |
+| API Contracts & Hardening | 7 FastAPI endpoints, error envelopes, security headers | [app/api/](app/api/), [app/security/](app/security/) | [tests/api/](tests/api/), [tests/security/test_security.py](tests/security/test_security.py) |
 
 ---
 
@@ -159,13 +159,13 @@ This executes:
 - `node --test tests/js/*.test.mjs` (9 frontend logic and i18n parity tests)
 - `eslint public tests/js` (file/function size, complexity, and XSS/security checks)
 
-Full sample JSON requests and responses are documented in [docs/SAMPLE_IO.md](file:///Users/amithbhambhu/Projects/yantra/docs/SAMPLE_IO.md).
+Full sample JSON requests and responses are documented in [docs/SAMPLE_IO.md](docs/SAMPLE_IO.md).
 
 ---
 
 ## 14. Accessibility, Security & Roadmap
 - **Accessibility**: Follows WCAG 2.2 AA (`>= 4.5:1` contrast in light & dark workbench modes, `56 px` minimum touch targets, skip link, semantic landmarks, screen-reader live regions, table data alternative for every SVG trend chart, and `@media (prefers-reduced-motion: no-preference)` animations).
-- **Security**: Details in [SECURITY.md](file:///Users/amithbhambhu/Projects/yantra/SECURITY.md) — strict CSP, no `innerHTML`, no server storage, rate-limited endpoints, and bounded AI usage.
+- **Security**: Details in [SECURITY.md](SECURITY.md) — strict CSP, no `innerHTML`, no server storage, rate-limited endpoints, and bounded AI usage.
 - **Future Roadmap**:
   1. **WhatsApp Business bot** for morning shift check-in reminders and instant PDF/image work orders.
   2. **IVR voice-call check-ins** for workshops where operators use feature phones or hands-free calls.

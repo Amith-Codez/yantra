@@ -56,3 +56,17 @@ test("gaugeMetrics reads the latest meter reading and motor load", () => {
   assert.deepEqual(gaugeMetrics(rs, m, a), { vib: 2, temp: 60, load: 120, days: 4 });
   assert.deepEqual(gaugeMetrics([], m, null), { vib: null, temp: null, load: null, days: null });
 });
+
+test("topFaultId returns the first (highest-priority) fault or null", async () => {
+  const { topFaultId } = await import("../../public/js/components/verdict-card.js");
+  assert.equal(topFaultId(null), null);
+  assert.equal(topFaultId({ faults: [] }), null);
+  assert.equal(topFaultId({ faults: [{ fault_id: "bearing_failure" }, { fault_id: "lubrication" }] }), "bearing_failure");
+});
+
+test("toLoadError separates rate limiting from other failures", async () => {
+  const { toLoadError } = await import("../../public/js/components/load-error.js");
+  assert.deepEqual(toLoadError({ status: 429 }), { error: "rate" });
+  assert.deepEqual(toLoadError({ status: 503 }), { error: "load" });
+  assert.deepEqual(toLoadError(null), { error: "load" });
+});

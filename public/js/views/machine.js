@@ -1,6 +1,7 @@
 // @ts-check
 /** Machine detail view: 2-col hero + full chart above 4 ARIA tabs. */
 /** @typedef {Record<string, any>} S */
+import { renderCrumbs } from "../components/crumbs.js";
 import { renderHealthRing } from "../components/health-ring.js";
 import { renderTabs } from "../components/tabs.js";
 import { renderZoneGauge } from "../components/zone-gauge.js";
@@ -57,7 +58,7 @@ export function renderMachineView(st, id, cls, acts) {
     ["oem", "tab_oem", () => el("p", { className: "num" }, `${m.custom_limits ? "OEM" : t("oem_limits_default")}: ${b.ab} / ${b.bc} / ${b.cd} mm/s`)],
     ["issues", "tab_issues", () => flts.length ? el("ul", { className: "why-list stack-sm" }, ...flts.map((f) => el("li", { className: "why-row" }, icon("alert", 16), el("span", {}, faultLabel(f.fault_id, t))))) : el("p", { className: "muted" }, t("no_faults"))],
   ].map(([k, lk, panel]) => ({ id: String(k), label: t(String(lk)), panel: /** @type {() => HTMLElement} */ (panel) }));
-  return el("section", { className: "stack" }, el("div", { className: "page-head" }, el("h1", {}, m.name)),
+  return el("section", { className: "stack" }, el("div", { className: "stack-sm" }, renderCrumbs([[t("nav_fleet"), "#/fleet"], [m.name, ""]]), el("div", { className: "page-head" }, el("h1", {}, m.name))),
     el("div", { className: "detail-grid" }, hero(a, m, acts, renderZoneGauge(r, m, a, b)), el("section", { className: "card stack-sm detail-chart-card" }, el("h2", {}, t("detail_chart_title")), renderTrendChart(r, b))),
     el("section", { className: "card" }, renderTabs(items, acts.activeTab, acts.onTab, m.name)));
 }

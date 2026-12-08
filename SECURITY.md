@@ -14,7 +14,7 @@
 - **Input validation & abuse limits**:
   - Strict Pydantic v2 schemas (`extra="forbid"`, numeric bounds, string length limits) across every endpoint.
   - Request body limit (`<= 512 KB`, HTTP 413) via `app/security/body_limit.py`.
-  - Per-IP sliding-window rate limiter (`<= 60 req/min`, HTTP 429) via `app/security/ratelimit.py`.
+  - Per-IP sliding-window rate limiter (`120 req/min` per IP by default — one fleet refresh is ~10 calls — HTTP 429) via `app/security/ratelimit.py`.
   - Prompt-injection sanitization (`app/security/sanitize.py`) strips control characters and wraps untrusted text before any optional Gemini call.
 - **Deterministic safety guard**: Optional Gemini phrasing never touches safety steps (`S1–S4`), closing steps (`C1–C2`), numeric thresholds, verdicts, or health scores. Any invalid AI output silently falls back to deterministic templates.
 

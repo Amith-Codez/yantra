@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     app_version: str = "0.1.0"
 
-    rate_limit_requests: int = Field(default=30, ge=1)
+    rate_limit_requests: int = Field(default=120, ge=1)  # one fleet refresh is ~10 calls
     rate_limit_window_seconds: int = Field(default=60, ge=1)
     max_body_bytes: int = Field(default=65536, ge=1024)
     static_cache_max_age_seconds: int = Field(default=3600, ge=0)
