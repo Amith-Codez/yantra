@@ -10,6 +10,8 @@ import { isValidLimits, parseReadingsCsv } from "../plausibility.js";
 
 /** @type {S | null} */
 let edit = null;
+/** @param {S[]} cls @param {string} id @param {string} lang */
+const clsName = (cls, id, lang) => { const c = cls.find((x) => x.id === id); return c?.label?.[lang] || c?.label?.en || id; };
 const lim = (/** @type {S | undefined} */ l, /** @type {string} */ k) => (l && l[k] ? String(l[k]) : "");
 const parseLim = (/** @type {S} */ fs) => (!fs.ab || !fs.bc || !fs.cd ? null : isValidLimits(Number(fs.ab), Number(fs.bc), Number(fs.cd)) ? { ab: Number(fs.ab), bc: Number(fs.bc), cd: Number(fs.cd) } : (showToast(t("err_generic")), "bad"));
 const gBtn = (/** @type {string} */ cls, /** @type {string} */ aria, /** @type {string} */ ic, /** @type {() => void} */ fn) => el("button", { type: "button", className: `${cls} btn-icon`, "aria-label": aria, onClick: fn }, icon(ic, 16));
@@ -50,11 +52,11 @@ function mForm(lang, cls, onSave, onCancel) {
 
 /** @param {S} st @param {S[]} cls @param {S} acts */
 export function buildMachinesSection(st, cls, acts) {
-  const rows = st.machines.map((m) => el("tr", {}, el("td", {}, el("strong", {}, m.name)), el("td", { className: "muted" }, m.machine_class), el("td", { className: "num" }, `${m.rated_current_a} A`),
+  const rows = st.machines.map((m) => el("tr", {}, el("td", {}, el("strong", {}, m.name)), el("td", { className: "muted" }, clsName(cls, m.machine_class, st.lang)), el("td", { className: "num" }, `${m.rated_current_a} A`),
     el("td", {}, el("div", { className: "row" },
       gBtn("btn-ghost", `${t("edit_btn")} ${m.name}`, "edit", () => { edit = m; acts.onRefresh(); }),
-      gBtn("btn-danger", `${t("delete_btn")} ${m.name}`, "trash", async () => { if (await confirmAction(t("confirm_delete_title"), t("confirm_delete_body", { name: m.name }), t("delete_btn"))) acts.onDeleteMachine(m.id); })))));
-  return el("div", { className: "stack" }, el("div", { className: "chart-wrap list-defer" }, el("table", { className: "data-table" },
+      gBtn("btn-ghost btn-del", `${t("delete_btn")} ${m.name}`, "trash", async () => { if (await confirmAction(t("confirm_delete_title"), t("confirm_delete_body", { name: m.name }), t("delete_btn"))) acts.onDeleteMachine(m.id); })))));
+  return el("div", { className: "stack" }, el("div", { className: "chart-wrap list-defer" }, el("table", { className: "data-table m-table" },
     el("thead", {}, el("tr", {}, ...["machine_name", "machine_class", "rated_current"].map((k) => el("th", {}, t(k))), el("th", {}))), el("tbody", {}, ...rows))),
   mForm(st.lang, cls, acts.onSaveMachine, acts.onRefresh));
 }
@@ -72,5 +74,5 @@ export function buildCsvSection(st, onImp) {
     slot.replaceChildren(el("div", { className: "hint-box" }, t("csv_summary", { ok: imported.length, bad: errors.length })), ...errors.map((e) => el("div", { className: "error-box" }, e)));
   };
   return el("section", { className: "card card-compact stack" }, el("h2", {}, t("csv_title")), el("p", { className: "muted" }, t("csv_help")),
-    el("label", { for: "csv-file" }, "CSV File"), file, el("label", { for: "csv-input" }, "CSV"), ta, el("button", { type: "button", onClick: run }, t("csv_import_btn")), slot);
+    el("label", { for: "csv-file" }, t("csv_file_label")), file, el("label", { for: "csv-input" }, t("csv_text_label")), ta, el("button", { type: "button", className: "btn-accent", onClick: run }, t("csv_import_btn")), slot);
 }

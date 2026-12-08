@@ -5,17 +5,11 @@ import { boardSummary, buildBoard, planJobs } from "../board.js";
 import { renderJobBoard } from "../components/job-board.js";
 import { renderLoadError } from "../components/load-error.js";
 import { renderTickMeter } from "../components/sparks.js";
+import { renderTechStepper } from "../components/stepper.js";
 import { el } from "../dom.js";
 import { formatShortDate } from "../format.js";
 import { getActiveLang, t } from "../i18n.js";
 import { icon } from "../icons.js";
-
-/** @param {S} st @param {(n: number) => void} onT */
-const stepper = (st, onT) => {
-  const n = Number(st.technicians || 1), b = (/** @type {string} */ k, /** @type {boolean} */ dis, /** @type {number} */ d, /** @type {string} */ txt) =>
-    el("button", { type: "button", "aria-label": t(k), disabled: dis, onClick: () => onT(Math.min(20, Math.max(1, n + d))) }, txt);
-  return el("div", { className: "row" }, el("span", { className: "caps" }, t("week_techs")), el("div", { className: "stepper" }, b("tech_dec", n <= 1, -1, "−"), el("span", { className: "num" }, `${n}`), b("tech_inc", n >= 20, 1, "+")));
-};
 
 /** Big "3 of 8 jobs done" with a bar: the one number a supervisor wants first. @param {S} sum */
 function progressCard(sum) {
@@ -45,7 +39,7 @@ function slotStrip(plan, lang) {
 
 /** @param {S} st @param {S | null} plan @param {{ onTechChange: (n: number) => void, onRetry: () => void, onJobStatus: (key: string, col: string) => void }} acts */
 export function renderWeekView(st, plan, acts) {
-  const lang = getActiveLang(), head = el("div", { className: "page-head" }, el("h1", {}, t("week_title")), stepper(st, acts.onTechChange));
+  const lang = getActiveLang(), head = el("div", { className: "page-head" }, el("h1", {}, t("week_title")), renderTechStepper(st.technicians, acts.onTechChange));
   if (!plan || plan.error) return el("section", { className: "stack" }, head, plan ? renderLoadError(plan, acts.onRetry) : el("div", { className: "skeleton" }));
   const cols = buildBoard(planJobs(plan), st.jobs || {});
   return el("section", { className: "stack week-page" }, head, progressCard(boardSummary(cols)), renderJobBoard(cols, lang, acts.onJobStatus), slotStrip(plan, lang));

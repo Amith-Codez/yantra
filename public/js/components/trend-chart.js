@@ -44,8 +44,14 @@ export function renderTrendChart(readings, bounds) {
   const ttl = svgEl("title", {}); ttl.textContent = t("detail_chart_title");
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", class: "trend-svg" }, ttl);
   drawBands(svg, bounds, maxY, toY); drawSeries(svg, m, toY);
-  return el("figure", { className: "stack-sm" }, el("div", { className: "chart-wrap" }, svg),
-    el("figcaption", { className: "muted" }, `A < ${bounds.ab} ≤ B < ${bounds.bc} ≤ C < ${bounds.cd} ≤ D mm/s`));
+  return el("figure", { className: "stack-sm trend-fig" }, el("div", { className: "chart-wrap" }, svg), el("figcaption", {}, renderZoneLegend(bounds)));
+}
+
+/** The four ISO zones as plain words with their limits, in the same colours as the gauge. @param {{ ab: number, bc: number, cd: number }} b */
+export function renderZoneLegend(b) {
+  const rows = [["A", `< ${b.ab}`], ["B", `${b.ab}–${b.bc}`], ["C", `${b.bc}–${b.cd}`], ["D", `≥ ${b.cd}`]];
+  return el("ul", { className: "zone-legend", "aria-label": t("zone_legend_aria") }, ...rows.map(([z, r]) => el("li", { dataset: { zone: z } },
+    el("span", { className: "zl-sw", "aria-hidden": "true" }), el("strong", {}, `${z} · ${t(`zone_mean_${z}`)}`), el("span", { className: "num muted" }, `${r} mm/s`))));
 }
 
 /** @param {S[]} readings */

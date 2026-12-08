@@ -2,22 +2,27 @@
 /** Control Room Settings view with segmented ARIA tabs. */
 /** @typedef {Record<string, any>} S */
 import { confirmAction } from "../components/bottom-sheet.js";
+import { renderTechStepper } from "../components/stepper.js";
 import { renderTabs } from "../components/tabs.js";
 import { el, field, targetVal } from "../dom.js";
-import { t } from "../i18n.js";
+import { formatShortDate } from "../format.js";
+import { getActiveLang, t } from "../i18n.js";
 import { icon } from "../icons.js";
 import { buildCsvSection, buildMachinesSection } from "./_settings_sections.js";
 
+/** @param {S} w @param {(id: string) => void} onRm */
+const slotRow = (w, onRm) => el("li", { className: "slot-row" }, el("span", {}, el("strong", {}, w.label), el("span", { className: "muted num" }, ` · ${formatShortDate(w.start, getActiveLang())} ${String(w.start).slice(11, 16)} · ${w.hours} h`)),
+  el("button", { type: "button", className: "btn-ghost btn-icon btn-del", "aria-label": `${t("delete_btn")} ${w.label}`, onClick: () => onRm(w.id) }, icon("trash", 16)));
+
 /** @param {S} st @param {S} acts */
 function schedTab(st, acts) {
-  let lbl = "Sunday Morning", start = "", hrs = 4;
-  const rows = st.windows.map((w) => el("div", { className: "card card-compact row-between" }, el("span", {}, `${w.label} · ${w.hours} h`),
-    el("button", { type: "button", className: "btn-ghost btn-icon", "aria-label": t("delete_btn"), onClick: () => acts.onRemoveWindow(w.id) }, icon("trash", 16))));
-  return el("div", { className: "stack" }, el("div", { className: "card stack" },
-    field("set-tech", t("week_techs"), "number", String(st.technicians), (v) => acts.onTechChange(Math.min(20, Math.max(1, Number(v || 1))))), ...rows,
-    el("div", { className: "grid-2" }, field("win-lbl", t("win_label"), "text", lbl, (v) => { lbl = v; }),
+  let lbl = t("win_default_label"), start = "", hrs = 4;
+  const list = st.windows.length ? el("ul", { className: "slot-rows" }, ...st.windows.map((w) => slotRow(w, acts.onRemoveWindow))) : el("p", { className: "callout", dataset: { tone: "info" } }, icon("week", 16), t("sched_default_note"));
+  return el("div", { className: "stack" }, el("div", { className: "row-between" }, renderTechStepper(st.technicians, acts.onTechChange)),
+    el("section", { className: "stack-sm" }, el("h2", { className: "board-h" }, t("sched_slots")), list),
+    el("div", { className: "card card-compact stack" }, el("div", { className: "grid-2" }, field("win-lbl", t("win_label"), "text", lbl, (v) => { lbl = v; }),
       field("win-start", t("win_start"), "datetime-local", "", (v) => { start = v; }), field("win-hrs", t("win_hours"), "number", "4", (v) => { hrs = Number(v || 2); })),
-    el("button", { type: "button", onClick: () => { if (start) acts.onAddWindow({ id: `w-${Date.now()}`, label: lbl, start: new Date(start).toISOString(), hours: hrs }); } }, icon("plus", 16), t("add_window"))));
+    el("button", { type: "button", className: "btn-accent", onClick: () => { if (start) acts.onAddWindow({ id: `w-${Date.now()}`, label: lbl, start: new Date(start).toISOString(), hours: hrs }); } }, icon("plus", 16), t("add_window"))));
 }
 
 /** @param {S} st @param {S} acts */

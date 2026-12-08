@@ -20,7 +20,7 @@ const sumLine = (/** @type {S} */ st) => (st.counts.STOP_NOW ? t("fleet_summary_
 function hdr(stats, acts, state) {
   const loc = { hi: "hi-IN", mr: "mr-IN", en: "en-IN" }[getActiveLang()] || "en-IN";
   const today = new Date().toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" }), tools = el("div", { className: "fleet-tools" });
-  const icB = (/** @type {string} */ k, /** @type {string} */ i, /** @type {() => void} */ fn) => el("button", { type: "button", className: "btn-ghost btn-icon", title: t(k), "aria-label": t(k), onClick: fn }, icon(i, 16));
+  const icB = (/** @type {string} */ k, /** @type {string} */ i, /** @type {() => void} */ fn) => el("button", { type: "button", className: "btn-ghost btn-tool", onClick: fn }, icon(i, 16), el("span", {}, t(k)));
   if (state.machines.some((m) => m.drift)) tools.append(icB("simulate_7d", "play", acts.onSimulate));
   if (state.lastSaved) tools.append(icB("undo_btn", "undo", acts.onUndo));
   return el("div", { className: "stack-sm" },

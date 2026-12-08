@@ -5,7 +5,7 @@ import { renderCrumbs } from "../components/crumbs.js";
 import { renderHealthRing } from "../components/health-ring.js";
 import { renderTabs } from "../components/tabs.js";
 import { renderZoneGauge } from "../components/zone-gauge.js";
-import { renderReadingsTable, renderTrendChart } from "../components/trend-chart.js";
+import { renderReadingsTable, renderTrendChart, renderZoneLegend } from "../components/trend-chart.js";
 import { el } from "../dom.js";
 import { formatNum, formatTrendSummary, formatVerdictText } from "../format.js";
 import { t } from "../i18n.js";
@@ -39,23 +39,29 @@ function normBtns(m, r, onSet) {
   return b;
 }
 
+const kvRow = (/** @type {string} */ k, /** @type {string} */ v) => el("div", { className: "kv-row" }, el("dt", {}, t(k)), el("dd", { className: "num" }, v));
+
 /** @param {S} m @param {S[]} r @param {(id: string, v: number | null, tr: number | null) => void} onSet @param {S | null} a */
 const normTab = (m, r, onSet, a) => {
   const b = a?.baseline || {};
-  return el("div", { className: "stack-sm" }, el("p", {}, isSet(b.baseline_vibration_rms) ? t("normal_vib", { val: formatNum(b.baseline_vibration_rms, 2) }) : t("normal_none")),
-    isSet(b.baseline_temp_rise_c) ? el("p", { className: "muted" }, t("normal_temp", { val: formatNum(b.baseline_temp_rise_c, 1) })) : null,
-    b.changed_from_baseline ? el("div", { className: "hint-box" }, t("normal_changed", { delta: formatNum(b.vibration_delta, 1) })) : null, normBtns(m, r, onSet));
+  if (!isSet(b.baseline_vibration_rms)) return el("div", { className: "stack-sm" }, el("p", { className: "muted" }, t("normal_none")), normBtns(m, r, onSet));
+  return el("div", { className: "stack-sm" }, el("dl", { className: "kv" }, kvRow("normal_vib_k", `${formatNum(b.baseline_vibration_rms, 2)} mm/s`),
+    isSet(b.baseline_temp_rise_c) ? kvRow("normal_temp_k", `${formatNum(b.baseline_temp_rise_c, 1)} °C`) : null),
+  b.changed_from_baseline ? el("div", { className: "callout", dataset: { verdict: a?.verdict || "WATCH" } }, icon("trendUp", 16), t("normal_changed", { delta: formatNum(b.vibration_delta, 1) })) : null, normBtns(m, r, onSet));
 };
+
+/** @param {S} m @param {{ ab: number, bc: number, cd: number }} b */
+const oemTab = (m, b) => el("div", { className: "stack-sm" }, el("p", { className: "muted" }, t(m.custom_limits ? "oem_source_custom" : "oem_source_default")), renderZoneLegend(b));
 
 /** @param {S} st @param {string} id @param {S[]} cls @param {S} acts */
 export function renderMachineView(st, id, cls, acts) {
   const m = st.machines.find((x) => x.id === id);
-  if (!m) return el("div", { className: "card" }, el("h1", {}, "Machine not found"));
+  if (!m) return el("div", { className: "card stack-sm" }, el("p", {}, t("machine_not_found")), el("a", { href: "#/fleet", className: "btn" }, t("nav_fleet")));
   const a = st.assessmentsByMachine[m.id] || null, r = st.readingsByMachine[m.id] || [], b = boundsOf(m, cls), flts = a?.faults || [];
   const items = [
     ["readings", "tab_readings", () => renderReadingsTable(r)],
     ["normal", "tab_normal", () => normTab(m, r, acts.onSetBaseline, a)],
-    ["oem", "tab_oem", () => el("p", { className: "num" }, `${m.custom_limits ? "OEM" : t("oem_limits_default")}: ${b.ab} / ${b.bc} / ${b.cd} mm/s`)],
+    ["oem", "tab_oem", () => oemTab(m, b)],
     ["issues", "tab_issues", () => flts.length ? el("ul", { className: "why-list stack-sm" }, ...flts.map((f) => el("li", { className: "why-row" }, icon("alert", 16), el("span", {}, faultLabel(f.fault_id, t))))) : el("p", { className: "muted" }, t("no_faults"))],
   ].map(([k, lk, panel]) => ({ id: String(k), label: t(String(lk)), panel: /** @type {() => HTMLElement} */ (panel) }));
   return el("section", { className: "stack" }, el("div", { className: "stack-sm" }, renderCrumbs([[t("nav_fleet"), "#/fleet"], [m.name, ""]]), el("div", { className: "page-head" }, el("h1", {}, m.name))),

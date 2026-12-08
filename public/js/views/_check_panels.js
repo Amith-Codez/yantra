@@ -20,7 +20,7 @@ export const buildQuickPanel = (d) => el("div", { className: "stack-sm" },
 /** @param {S} d */
 export function buildMeterPanel(d) {
   const hints = el("div", { className: "stack-sm", "aria-live": "polite" });
-  const ref = () => hints.replaceChildren(...checkPlausibility(d.meter, t).map((h) => el("div", { className: "hint-box" }, h)));
+  const ref = () => hints.replaceChildren(...checkPlausibility(d.meter, t).map((h) => el("div", { className: "warn-box" }, h)));
   const sp = [["vibration_rms", "vib", 0, 50, "0.1"], ["bearing_temp_c", "bearing", -10, 150, "0.5"],
     ["ambient_temp_c", "ambient", -10, 60, "0.5"], ["current_a", "current", 0, 2000, "0.1"], ["hours_since_service", "hours", 0, 1e5, "1"]];
   ref();

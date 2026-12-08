@@ -17,8 +17,8 @@ const doneMap = new Map();
 /** @param {string} id @param {number} tot @param {HTMLElement} w */
 const setProg = (id, tot, w) => {
   const n = doneMap.get(id)?.size || 0;
-  w.replaceChildren(el("div", { className: "row-between" }, el("span", { className: "caps" }, t("wo_safety_notice")), el("span", { className: "caps num" }, t("wo_progress", { done: n, total: tot }))),
-    el("progress", { className: "cap-bar", value: String(n), max: String(Math.max(tot, 1)) }));
+  w.replaceChildren(el("p", { className: "wo-safety" }, icon("shield", 16), t("wo_safety_notice")),
+    el("div", { className: "wo-prog" }, el("progress", { className: "cap-bar", value: String(n), max: String(Math.max(tot, 1)), "aria-label": t("wo_progress", { done: n, total: tot }) }), el("span", { className: "num" }, t("wo_progress", { done: n, total: tot }))));
 };
 const grpEl = (/** @type {S} */ g, /** @type {Set<string>} */ done, /** @type {() => void} */ onTgl) => el("section", { className: "stack-sm" },
   el("div", { className: "wo-group-head" }, icon(g.iconName, 18), el("h2", {}, t(g.labelKey))),
