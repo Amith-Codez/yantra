@@ -6,7 +6,7 @@ import { t } from "../i18n.js";
 import { icon } from "../icons.js";
 
 /** @param {string} src */
-export const aiName = (src) => ({ gemini: "Gemini", groq: "Groq" })[src] || "AI";
+export const aiName = (src) => ({ gemini: "Gemini AI", groq: "Groq AI" })[src] || "AI";
 
 /** @param {string} src @param {string} [key] */
 export const aiCredit = (src, key = "ai_written_by") => el("p", { className: "ai-src" }, icon("sparkle", 14), t(key, { who: aiName(src) }));

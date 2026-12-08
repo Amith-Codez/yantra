@@ -5,6 +5,7 @@ import { fetchMachineClasses, fetchSampleFleet, postAssess, postExplain, postPla
 import { followJob } from "./components/job-board.js";
 import { renderShell } from "./components/shell.js";
 import { toLoadError } from "./components/load-error.js";
+import { offerTourOnce, startTour } from "./components/tour.js";
 import { showToast } from "./components/toast.js";
 import { formatVerdictText } from "./format.js";
 import { loadLanguage, t } from "./i18n.js";
@@ -77,6 +78,10 @@ async function setBase(id, v, tr) {
   await refresh1(id); showToast(t("baseline_updated")); render();
 }
 
+/** Worst checked machine: the one the tour opens. */
+const worstId = () => st.machines.filter((m) => st.assessmentsByMachine[m.id]).sort((a, b) => st.assessmentsByMachine[a.id].health - st.assessmentsByMachine[b.id].health)[0]?.id || "";
+const tourCtx = () => ({ go, machineId: worstId, needsSample: () => !st.machines.length, loadSample: acts().onLoadSample });
+
 const syncAct = (/** @type {(s: S) => S} */ fn, /** @type {string} */ msg) => async () => { commit(fn(st)); await refreshAll(); showToast(t(msg)); render(); };
 const up = (/** @type {S} */ nxt, /** @type {string} */ msg = "") => { commit(nxt); if (msg) showToast(t(msg)); render(); };
 const acts = () => ({
@@ -94,7 +99,7 @@ const acts = () => ({
   onAddWindow: (/** @type {S} */ w) => up({ ...st, windows: [...st.windows, w] }),
   onRemoveWindow: (/** @type {string} */ id) => up({ ...st, windows: st.windows.filter((w) => w.id !== id) }),
   onImportRows: async (/** @type {S[]} */ rows) => { let n = st; for (const r of rows) n = reduceAddReading(n, r.machineId, r.reading, false); commit(n); await refreshAll(); render(); },
-  onRefresh: render, onReset: () => { flt = null; commit(createInitialState()); go("#/fleet"); },
+  onTour: () => startTour(tourCtx()), onRefresh: render, onReset: () => { flt = null; commit(createInitialState()); go("#/fleet"); },
 });
 
 /** @param {string} raw @param {string} param @param {S} a */
@@ -122,6 +127,6 @@ async function boot() {
   window.addEventListener("hashchange", onHash);
   window.addEventListener("online", () => { if (st.pendingSyncIds.length) refreshAll().then(render); });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => null);
-  onHash();
+  onHash(); offerTourOnce(tourCtx());
 }
 boot();

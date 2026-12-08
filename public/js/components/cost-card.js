@@ -16,6 +16,19 @@ export function costOfWaiting(hourly, repairHours) {
   return { planned, breakdown, saved: breakdown - planned, plannedHours: repairHours, breakdownHours };
 }
 
+/** @param {S} m */
+const hourlyLoss = (m) => Number(m.criticality?.downtime_cost_per_hour || 0);
+
+/** Breakdown cost this week's plan avoids. Hours are summed per machine first, so the parts wait counts once per machine.
+ * @param {S[]} jobs planner jobs ({ task: { machine_id, est_hours } }) @param {S[]} machines @returns {{ saved: number, counted: number, total: number }} */
+export function planSavings(jobs, machines) {
+  /** @type {Record<string, number>} */
+  const hrs = {};
+  for (const j of jobs) hrs[j.task.machine_id] = (hrs[j.task.machine_id] || 0) + Number(j.task.est_hours || 0);
+  const wins = machines.map((m) => costOfWaiting(hourlyLoss(m), hrs[m.id] || 0)).filter((c) => c !== null);
+  return { saved: wins.reduce((a, c) => a + (c?.saved || 0), 0), counted: wins.length, total: Object.keys(hrs).length };
+}
+
 /** @param {number} n @param {string} lang */
 export const inr = (n, lang) => new Intl.NumberFormat(lang === "en" ? "en-IN" : `${lang}-IN`, { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
 

@@ -195,3 +195,31 @@ input::placeholder{color:var(--muted);opacity:.8}
 .cost-now .cost-bar span{background:var(--healthy)}.cost-later .cost-bar span{background:var(--stop)}
 .cost-note{margin:0;font-size:var(--t-12)}
 @media (max-width:420px){.cost-grid{grid-template-columns:1fr}}
+/* Guided tour: invite pop-up (fade + rise + one light sweep), coach card, spotlight. Motion uses transform/opacity only. */
+.tour-invite{margin:auto;width:min(420px,calc(100vw - 32px));padding:28px 24px 22px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);box-shadow:var(--shadow-lg);text-align:center;overflow:hidden;position:relative;animation:tour-in .52s cubic-bezier(.2,.8,.2,1) both}
+.tour-invite::backdrop{background:rgba(6,8,11,.55);animation:tour-fade .4s ease both}
+.tour-invite::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);transform:translateX(-130%);animation:tour-shine 1.4s .45s ease-out forwards}
+:root[data-theme=dark] .tour-invite::after{background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.12) 50%,transparent 65%)}
+.tour-invite h2{margin:14px 0 6px;font-size:var(--t-20);line-height:1.25}
+.tour-invite p{margin:0 0 20px;line-height:1.5}
+.tour-glow{position:relative;display:inline-grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--watch-bg);color:var(--watch-fg)}
+.tour-glow::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--watch);opacity:0;animation:tour-ring 2.2s .6s ease-out infinite}
+.tour-actions{display:flex;gap:var(--s-2);justify-content:center}
+.tour-actions .btn,.tour-actions button{min-height:48px;flex:1}
+.tour-card{position:fixed;right:24px;bottom:24px;z-index:60;width:min(380px,calc(100vw - 32px));padding:16px 18px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:var(--shadow-lg);animation:tour-in .35s cubic-bezier(.2,.8,.2,1) both}
+.tour-card h2{display:flex;align-items:center;gap:var(--s-2);margin:8px 0 4px;font-size:var(--t-16)}
+.tour-card h2 svg{color:var(--watch-fg);flex-shrink:0}
+.tour-card p{margin:0 0 14px;font-size:var(--t-14);line-height:1.5;color:var(--muted)}
+.tour-count{color:var(--muted)}
+.tour-dots{display:inline-flex;gap:5px}.tour-dots span{width:6px;height:6px;border-radius:var(--r-pill);background:var(--border-strong)}.tour-dots span[data-on=true]{background:var(--text)}
+.tour-spot{outline:3px solid var(--focus);outline-offset:4px;border-radius:var(--r-card);scroll-margin-top:88px}
+@media (max-width:767px){.tour-card{left:16px;right:16px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom))}}
+@keyframes tour-in{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes tour-fade{from{opacity:0}to{opacity:1}}
+@keyframes tour-shine{to{transform:translateX(130%)}}
+@keyframes tour-ring{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.tour-invite,.tour-invite::backdrop,.tour-card{animation:none}.tour-invite::after,.tour-glow::before{display:none}}
+/* Week plan savings */
+.week-save{display:flex;align-items:center;gap:14px;border-left:3px solid var(--healthy)}
+.week-save-ic{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;border-radius:50%;background:var(--healthy-bg);color:var(--healthy-fg)}
+.week-save-big{font-size:var(--t-16);line-height:1.35}

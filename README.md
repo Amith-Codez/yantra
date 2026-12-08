@@ -2,9 +2,19 @@
 
 **Plain-language predictive maintenance & LOTO work-order assistant for Indian MSME shop floors.**
 
-[![CI](https://github.com/amithbhambhu/yantra/actions/workflows/ci.yml/badge.svg)](https://github.com/amithbhambhu/yantra/actions/workflows/ci.yml)
+[![CI](https://github.com/Amith-Codez/yantra/actions/workflows/ci.yml/badge.svg)](https://github.com/Amith-Codez/yantra/actions/workflows/ci.yml)
 
 **Live Application:** [https://yantra-msme.vercel.app](https://yantra-msme.vercel.app)
+
+## 60-second tour for judges
+The app offers this tour itself on first visit (**Take the tour** or **Skip**; restart it any time from the sidebar or Settings → Preferences).
+1. **Open the sample factory**: 8 machines, each with one clear verdict (red = stop now, orange = fix this week, blue = watch, green = healthy).
+2. **Tap CNC Lathe 1**: the AI explains *why* in plain words for this exact machine (5.2 mm/s in zone D, bearing 94 °C, motor over its rating), then **Fix now or wait for a breakdown?** shows ₹19,500 planned vs ₹1,62,500 after a breakdown.
+3. **Open its work order** and tap **How to do it** under any step: 2–4 practical directions per step. Safety lock-out steps always come first.
+4. **This week**: a To do / In progress / Done board that says how much breakdown cost the plan avoids.
+5. **Switch to हिंदी or मराठी**: every screen, the AI text and the work order follow.
+
+**Rules decide, AI explains.** The verdict, health score and job steps come from deterministic ISO 10816 rules that are fully tested. Gemini (Groq as backup) only writes the explanation and the directions; it cannot change a verdict, a number, or the safety steps, and the app works without it.
 
 ---
 

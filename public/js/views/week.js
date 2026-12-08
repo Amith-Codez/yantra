@@ -2,6 +2,7 @@
 /** This Week planner: progress at a glance, free time slots, then a To do / In progress / Done board. */
 /** @typedef {Record<string, any>} S */
 import { boardSummary, buildBoard, planJobs } from "../board.js";
+import { inr, planSavings } from "../components/cost-card.js";
 import { renderJobBoard } from "../components/job-board.js";
 import { renderLoadError } from "../components/load-error.js";
 import { renderTickMeter } from "../components/sparks.js";
@@ -20,6 +21,15 @@ function progressCard(sum) {
     el("div", { className: "row-between" }, el("strong", { className: "board-big num" }, t("board_progress", { done: sum.done, total: sum.total })),
       el("span", { className: "muted num" }, all ? t("board_all_done") : t("board_left", { h: sum.hoursLeft }))),
     bar, el("p", { className: "muted board-help" }, icon("chevron", 14), t("board_help")));
+}
+
+/** "This plan avoids about ₹X of breakdown cost": the money reason to do the plan. @param {S[]} jobs @param {S[]} machines @param {string} lang */
+function savingsCard(jobs, machines, lang) {
+  const s = planSavings(jobs, machines);
+  if (!(s.saved > 0)) return null;
+  return el("section", { className: "card week-save", "aria-live": "polite" }, el("span", { className: "week-save-ic", "aria-hidden": "true" }, icon("rupee", 22)),
+    el("div", { className: "stack-sm" }, el("strong", { className: "week-save-big" }, t("week_saves", { money: inr(s.saved, lang) })),
+      el("span", { className: "muted" }, t("week_saves_note", { n: s.counted, total: s.total }))));
 }
 
 /** @param {S} w @param {string} lang */
@@ -41,6 +51,6 @@ function slotStrip(plan, lang) {
 export function renderWeekView(st, plan, acts) {
   const lang = getActiveLang(), head = el("div", { className: "page-head" }, el("h1", {}, t("week_title")), renderTechStepper(st.technicians, acts.onTechChange));
   if (!plan || plan.error) return el("section", { className: "stack" }, head, plan ? renderLoadError(plan, acts.onRetry) : el("div", { className: "skeleton" }));
-  const cols = buildBoard(planJobs(plan), st.jobs || {});
-  return el("section", { className: "stack week-page" }, head, progressCard(boardSummary(cols)), renderJobBoard(cols, lang, acts.onJobStatus), slotStrip(plan, lang));
+  const jobs = planJobs(plan), cols = buildBoard(jobs, st.jobs || {});
+  return el("section", { className: "stack week-page" }, head, progressCard(boardSummary(cols)), savingsCard(jobs, st.machines, lang), renderJobBoard(cols, lang, acts.onJobStatus), slotStrip(plan, lang));
 }

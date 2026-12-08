@@ -20,7 +20,8 @@ function sidebar(st, seg, stop, acts) {
       lnk("#/week", "week", t("nav_week"), seg === "week", false, "nav-item"), lnk("#/settings", "settings", t("nav_settings"), seg === "settings", false, "nav-item")),
     el("div", { className: "sidebar-foot" }, el("span", { className: "side-label", "aria-hidden": "true" }, t("side_prefs")),
       el("button", { type: "button", className: "btn btn-ghost", onClick: () => acts.onLang(ls[(ls.indexOf(st.lang) + 1) % 3]) }, icon("globe", 18), { en: "English", hi: "हिंदी", mr: "मराठी" }[st.lang] || "English"),
-      el("button", { type: "button", className: "btn btn-ghost", onClick: () => acts.onTheme(dk ? "light" : "dark") }, icon(dk ? "sun" : "moon", 18), t(dk ? "theme_light" : "theme_dark")))];
+      el("button", { type: "button", className: "btn btn-ghost", onClick: () => acts.onTheme(dk ? "light" : "dark") }, icon(dk ? "sun" : "moon", 18), t(dk ? "theme_light" : "theme_dark")),
+      el("button", { type: "button", className: "btn btn-ghost", onClick: acts.onTour }, icon("sparkle", 18), t("tour_restart")))];
 }
 
 /** @param {S} st @param {string} seg @param {boolean} stop @param {S} acts */

@@ -30,7 +30,8 @@ const prefsTab = (st, acts) => el("div", { className: "card grid-2" },
   el("div", {}, el("label", { for: "set-lang" }, t("settings_lang")), el("select", { id: "set-lang", onChange: (/** @type {Event} */ e) => acts.onLang(targetVal(e)) },
     ...[["en", "English"], ["hi", "हिंदी"], ["mr", "मराठी"]].map(([v, l]) => el("option", { value: v, selected: st.lang === v }, l)))),
   el("div", {}, el("label", {}, t("settings_theme")), el("button", { type: "button", onClick: () => acts.onTheme(st.theme === "dark" ? "light" : "dark") },
-    icon(st.theme === "dark" ? "sun" : "moon", 16), t(st.theme === "dark" ? "theme_light" : "theme_dark"))));
+    icon(st.theme === "dark" ? "sun" : "moon", 16), t(st.theme === "dark" ? "theme_light" : "theme_dark"))),
+  el("div", {}, el("label", {}, t("tour_label")), el("button", { type: "button", onClick: acts.onTour }, icon("sparkle", 16), t("tour_restart"))));
 
 /** @param {S} st @param {() => void} onReset */
 function dataCard(st, onReset) {
