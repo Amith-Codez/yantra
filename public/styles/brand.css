@@ -153,3 +153,19 @@ input[type=file]{padding:6px;min-height:44px;border:1px dashed var(--border-stro
 input[type=file]::file-selector-button{margin-right:var(--s-3);min-height:32px;padding:0 var(--s-3);border:1px solid var(--border-strong);border-radius:8px;background:var(--surface-2);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
 .tablist [role=tab]{flex-shrink:0;white-space:nowrap}.tablist{scrollbar-width:none}
 @media(max-width:639px){.tablist{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}.data-table:not(.m-table) th,.data-table:not(.m-table) td{white-space:nowrap}.m-table thead{display:none}.m-table,.m-table tbody{display:block}.m-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s-2);padding:var(--s-3) 0;border-bottom:1px solid var(--border)}.m-table td{display:block;padding:0;border:0}.m-table td:nth-child(4){grid-column:2;grid-row:1/span 3;align-self:center}.m-table td:nth-child(2){font-size:13px}.m-table td:nth-child(3){font-size:13px}.fleet-title-row{align-items:flex-start}}
+/* Add-machine help: every field has an "i" that opens a plain-language note (what it is, where to find it). */
+.add-machine .grid-2{align-items:start}
+.lbl-row{display:flex;align-items:center;gap:6px;margin-bottom:var(--s-1)}.lbl-row label{margin:0}
+.info-btn{min-width:24px;min-height:24px;width:24px;height:24px;padding:0;border-radius:var(--r-pill);border:1px solid var(--border-strong);background:var(--surface);color:var(--muted);font:italic 700 13px/1 Georgia,"Times New Roman",serif;flex-shrink:0}
+.info-btn:hover,.info-btn[aria-expanded=true]{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.field-help{margin:0 0 var(--s-2);padding:10px var(--s-3);border-radius:var(--r-ctrl);background:var(--surface-2);border-left:3px solid var(--border-strong);font-size:13.5px;line-height:1.5;color:var(--text)}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--s-3);align-items:start}
+.adv{border:1px solid var(--border);border-radius:var(--r-ctrl);padding:0 var(--s-3)}
+.adv>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:var(--t-14);font-weight:600;list-style:none;gap:var(--s-2)}
+.adv>summary::-webkit-details-marker{display:none}
+.adv>summary::before{content:"+";display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--surface-2);color:var(--muted);font-weight:700}
+.adv[open]>summary::before{content:"−"}
+.adv[open]{padding-bottom:var(--s-3)}.adv-note{margin:0 0 var(--s-3);font-size:13px}
+input::placeholder{color:var(--muted);opacity:.8}
+.add-machine .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:639px){.add-machine .grid-2{grid-template-columns:1fr}}
