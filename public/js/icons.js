@@ -24,6 +24,8 @@ export const ICON_DEFS = {
   mic: ["M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z", "M19 10v2a7 7 0 0 1-14 0v-2M12 19v4"],
   close: ["M18 6L6 18M6 6l12 12"], gauge: ["M12 14l4-4M3.34 19a10 10 0 1 1 17.32 0"],
   vibration: ["M2 12h3l2-6 3 12 3-9 2 6 2-3h5"], trendUp: ["M23 6l-9.5 9.5-5-5L1 18", "M17 6h6v6"],
+  circle: ["M22 12A10 10 0 1 1 12 2a10 10 0 0 1 10 10z"], progress: ["M22 12A10 10 0 1 1 12 2a10 10 0 0 1 10 10z", "M12 6a6 6 0 0 1 0 12z"],
+  clock: ["M22 12A10 10 0 1 1 12 2a10 10 0 0 1 10 10z", "M12 6v6l4 2"], box: ["M21 8l-9-5-9 5v8l9 5 9-5z", "M3 8l9 5 9-5M12 13v8"],
   thermometer: ["M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"],
 };
 export const hasIcon = (/** @type {string} */ n) => Object.hasOwn(ICON_DEFS, n);

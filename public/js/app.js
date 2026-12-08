@@ -2,13 +2,14 @@
 /** App bootstrap, router, state & offline sync. */
 /** @typedef {Record<string, any>} S */
 import { fetchMachineClasses, fetchSampleFleet, postAssess, postPlan, postWorkOrder } from "./api.js";
+import { followJob } from "./components/job-board.js";
 import { renderShell } from "./components/shell.js";
 import { toLoadError } from "./components/load-error.js";
 import { showToast } from "./components/toast.js";
 import { formatVerdictText } from "./format.js";
 import { loadLanguage, t } from "./i18n.js";
 import { navigate } from "./router.js";
-import { createInitialState, loadState, reduceAddReading, reduceLoadSample, reduceRemoveMachine, reduceSimulateDays, reduceUndoReading, reduceUpsertMachine, saveState } from "./store.js";
+import { createInitialState, loadState, reduceAddReading, reduceLoadSample, reduceRemoveMachine, reduceSetJobStatus, reduceSimulateDays, reduceUndoReading, reduceUpsertMachine, saveState } from "./store.js";
 import { openCheckSheet } from "./views/check.js";
 import { renderFleetView } from "./views/fleet.js";
 import { renderMachineView } from "./views/machine.js";
@@ -76,6 +77,7 @@ const acts = () => ({
   onSimulate: syncAct((s) => reduceSimulateDays(s, 7), "simulate_done"), onUndo: syncAct(reduceUndoReading, "undo_done"),
   onSetBaseline: setBase, onSaveMachine: (/** @type {S} */ m) => up(reduceUpsertMachine(st, m), "saved_ok"),
   onDeleteMachine: (/** @type {string} */ id) => up(reduceRemoveMachine(st, id)),
+  onJobStatus: (/** @type {string} */ key, /** @type {string} */ col) => { up(reduceSetJobStatus(st, key, col)); showToast(t("board_moved", { col: t(`board_${col}`) })); followJob(key); },
   onTechChange: async (/** @type {number} */ n) => { commit({ ...st, technicians: n }); await loadPlan(); },
   onAddWindow: (/** @type {S} */ w) => up({ ...st, windows: [...st.windows, w] }),
   onRemoveWindow: (/** @type {string} */ id) => up({ ...st, windows: st.windows.filter((w) => w.id !== id) }),

@@ -1,28 +1,14 @@
 // @ts-check
-/** Control Room This Week horizontal board. */
+/** This Week planner: progress at a glance, free time slots, then a To do / In progress / Done board. */
 /** @typedef {Record<string, any>} S */
+import { boardSummary, buildBoard, planJobs } from "../board.js";
+import { renderJobBoard } from "../components/job-board.js";
 import { renderLoadError } from "../components/load-error.js";
 import { renderTickMeter } from "../components/sparks.js";
 import { el } from "../dom.js";
 import { formatShortDate } from "../format.js";
 import { getActiveLang, t } from "../i18n.js";
 import { icon } from "../icons.js";
-
-/** @param {S} tk @param {string} lang @param {string | null} [note] */
-const chip = (tk, lang, note = null) => el("article", { className: "job-chip" },
-  el("div", { className: "row-between" }, el("strong", {}, tk.machine_name), el("span", { className: "chip num" }, `${tk.est_hours}h`)),
-  el("div", { className: "muted clamp-2" }, tk.title?.[lang] || tk.title?.en || tk.task_id),
-  note ? el("div", { className: "caps" }, note) : null,
-  el("div", { className: "row-between" }, el("a", { href: `#/workorder/${tk.machine_id}`, className: "btn mc-act" }, t("view_workorder"))));
-
-/** @param {S} w @param {string} lang */
-function winCol(w, lang) {
-  const cap = Number(w.capacity_hours || 0), used = Number(w.used_hours || 0), dt = new Date(w.start);
-  const hh = Number.isNaN(dt.getTime()) ? "" : ` · ${dt.toISOString().slice(11, 16)}`;
-  const body = w.tasks.length ? w.tasks.map((tk) => chip(tk, lang)) : [el("p", { className: "muted" }, t("week_no_tasks"))];
-  return el("section", { className: "week-col" }, el("div", { className: "stack-sm" }, el("h2", {}, `${formatShortDate(w.start, lang)}${hh}`),
-    el("span", { className: "caps num" }, t("week_cap_used", { used, cap })), renderTickMeter(used, cap)), ...body);
-}
 
 /** @param {S} st @param {(n: number) => void} onT */
 const stepper = (st, onT) => {
@@ -31,21 +17,36 @@ const stepper = (st, onT) => {
   return el("div", { className: "row" }, el("span", { className: "caps" }, t("week_techs")), el("div", { className: "stepper" }, b("tech_dec", n <= 1, -1, "−"), el("span", { className: "num" }, `${n}`), b("tech_inc", n >= 20, 1, "+")));
 };
 
-/** @param {S} plan @param {string} lang @returns {HTMLElement[]} */
-function boardCols(plan, lang) {
-  /** @type {HTMLElement[]} */
-  const cols = [];
-  if (plan.immediate?.length) cols.push(el("section", { className: "week-col", dataset: { kind: "now" } }, el("div", { className: "row" }, icon("alert", 18), el("h2", {}, t("week_now"))), ...plan.immediate.map((tk) => chip(tk, lang))));
-  for (const w of plan.windows || []) cols.push(winCol(w, lang));
-  if (plan.unplaced?.length) cols.push(el("section", { className: "week-col", dataset: { kind: "unplaced" } }, el("h2", {}, t("week_needs_slot")),
-    ...plan.unplaced.map((u) => chip(u.task, lang, t(u.reason === "after_deadline" ? "reason_after_deadline" : "reason_no_capacity", { extra: u.extra_hours_needed })))));
-  return cols;
+/** Big "3 of 8 jobs done" with a bar: the one number a supervisor wants first. @param {S} sum */
+function progressCard(sum) {
+  const bar = el("div", { className: "board-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(sum.pct), "aria-label": t("board_progress", { done: sum.done, total: sum.total }) }, el("span", {}));
+  /** @type {HTMLElement} */ (bar.firstChild).style.width = `${sum.pct}%`;
+  const all = sum.total > 0 && sum.done === sum.total;
+  return el("section", { className: "card board-progress", dataset: { all: String(all) } },
+    el("div", { className: "row-between" }, el("strong", { className: "board-big num" }, t("board_progress", { done: sum.done, total: sum.total })),
+      el("span", { className: "muted num" }, all ? t("board_all_done") : t("board_left", { h: sum.hoursLeft }))),
+    bar, el("p", { className: "muted board-help" }, icon("chevron", 14), t("board_help")));
 }
 
-/** @param {S} st @param {S | null} plan @param {{ onTechChange: (n: number) => void, onRetry: () => void }} acts */
+/** @param {S} w @param {string} lang */
+function slotChip(w, lang) {
+  const cap = Number(w.capacity_hours || 0), used = Number(w.used_hours || 0), d = new Date(w.start);
+  const hh = Number.isNaN(d.getTime()) ? "" : ` · ${d.toISOString().slice(11, 16)}`;
+  return el("li", { className: "slot-chip" }, el("strong", {}, `${formatShortDate(w.start, lang)}${hh}`), el("span", { className: "caps num" }, t("week_cap_used", { used, cap })), renderTickMeter(used, cap));
+}
+
+/** @param {S} plan @param {string} lang */
+function slotStrip(plan, lang) {
+  const ws = plan.windows || [];
+  const body = ws.length ? el("ul", { className: "slot-list" }, ...ws.map((w) => slotChip(w, lang)))
+    : el("p", { className: "muted" }, t("board_no_slots"), " ", el("a", { href: "#/settings" }, t("board_add_slot")));
+  return el("section", { className: "board-slots", "aria-labelledby": "slots-h" }, el("h2", { className: "board-h", id: "slots-h" }, t("board_slots")), body);
+}
+
+/** @param {S} st @param {S | null} plan @param {{ onTechChange: (n: number) => void, onRetry: () => void, onJobStatus: (key: string, col: string) => void }} acts */
 export function renderWeekView(st, plan, acts) {
   const lang = getActiveLang(), head = el("div", { className: "page-head" }, el("h1", {}, t("week_title")), stepper(st, acts.onTechChange));
   if (!plan || plan.error) return el("section", { className: "stack" }, head, plan ? renderLoadError(plan, acts.onRetry) : el("div", { className: "skeleton" }));
-  const cols = boardCols(plan, lang);
-  return el("section", { className: "stack" }, head, el("div", { className: "week-board", role: "region", "aria-label": t("week_board_aria") }, ...cols));
+  const cols = buildBoard(planJobs(plan), st.jobs || {});
+  return el("section", { className: "stack week-page" }, head, progressCard(boardSummary(cols)), renderJobBoard(cols, lang, acts.onJobStatus), slotStrip(plan, lang));
 }

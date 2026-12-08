@@ -4,7 +4,7 @@
 export const STORAGE_KEY = "yantra:v1";
 
 /** @returns {S} */
-export const createInitialState = () => ({ version: 1, onboarded: false, lang: "en", theme: "light", technicians: 2, windows: [], machines: [], readingsByMachine: {}, assessmentsByMachine: {}, lastSaved: null, pendingSyncIds: [] });
+export const createInitialState = () => ({ version: 1, onboarded: false, lang: "en", theme: "light", technicians: 2, windows: [], jobs: {}, machines: [], readingsByMachine: {}, assessmentsByMachine: {}, lastSaved: null, pendingSyncIds: [] });
 
 /** @returns {S} */
 export function loadState() {
@@ -20,7 +20,7 @@ export function reduceLoadSample(st, fleet) {
   const ms = fleet.map((i) => ({ id: i.id, name: i.name, machine_class: i.machine_class, rated_current_a: i.rated_current_a, criticality: i.criticality, drift: i.drift, custom_limits: i.custom_limits || null, baseline_vibration_rms: null, baseline_temp_rise_c: null }));
   /** @type {Record<string, any[]>} */
   const rbm = {}; for (const i of fleet) rbm[i.id] = i.readings || [];
-  return { ...st, onboarded: true, machines: ms, readingsByMachine: rbm, assessmentsByMachine: {}, lastSaved: null, pendingSyncIds: [] };
+  return { ...st, onboarded: true, machines: ms, readingsByMachine: rbm, assessmentsByMachine: {}, lastSaved: null, pendingSyncIds: [], jobs: {} };
 }
 
 /** @param {S} st @param {S} m @returns {S} */
@@ -84,4 +84,11 @@ export function healFutureReadings(st, now) {
     if (latest > now) rbm[id] = shiftBack(h, latest - now);
   }
   return { ...st, readingsByMachine: rbm };
+}
+
+/** Move a job to a planner column; "todo" is the default, so it is stored as no entry. @param {S} st @param {string} key @param {string} col @returns {S} */
+export function reduceSetJobStatus(st, key, col) {
+  const jobs = { ...(st.jobs || {}) };
+  if (col === "doing" || col === "done") jobs[key] = col; else delete jobs[key];
+  return { ...st, jobs };
 }
