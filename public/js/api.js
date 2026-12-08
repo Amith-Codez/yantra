@@ -25,9 +25,7 @@ function cleanM(m) {
 }
 const post = (/** @type {string} */ p, /** @type {S} */ b) => req(p, { method: "POST", body: JSON.stringify(b) });
 /** @returns {Promise<S[]>} */
-export const fetchSampleFleet = () => req("/api/sample-fleet");
-/** @returns {Promise<S[]>} */
-export const fetchMachineClasses = () => req("/api/machine-classes");
+export const fetchSampleFleet = () => req("/api/sample-fleet"), fetchMachineClasses = () => req("/api/machine-classes");
 /** @param {S} m @param {S[]} r @param {string} [now] */
 export const postAssess = (m, r, now) => post("/api/assess", { machine: cleanM(m), readings: r, ...(now ? { now } : {}) });
 /** @param {Array<{ machine: S, readings: S[] }>} its @param {S[] | null} wins @param {number} techs */

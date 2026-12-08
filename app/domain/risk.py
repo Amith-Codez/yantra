@@ -28,10 +28,10 @@ from app.domain.models import (
     Verdict,
     Zone,
 )
-from app.domain.quick_check import resolve_latest_zone
+from app.domain.quick_check import EffectiveZoneResult, HeldMeasurement, effective_zone
 from app.domain.rules_engine import RuleSpec
 from app.domain.trend import TrendResult, compute_trend
-from app.domain.verdict import determine_verdict
+from app.domain.verdict import VerdictDecision, determine_verdict
 from app.domain.zones import resolve_boundaries
 
 
@@ -59,6 +59,7 @@ class Assessment:
     risk: RiskScore
     baseline: BaselineResult = field(default_factory=BaselineResult)
     hint: str | None = None
+    held_by_measurement: HeldMeasurement | None = None
 
 
 def compute_risk(health: int, criticality: Criticality) -> RiskScore:
@@ -75,21 +76,69 @@ def compute_risk(health: int, criticality: Criticality) -> RiskScore:
     return RiskScore(likelihood=round(likelihood, 4), consequence=consequence, priority=priority)
 
 
+_VERDICT_ORDER: dict[Verdict, int] = {
+    Verdict.HEALTHY: 0,
+    Verdict.WATCH: 1,
+    Verdict.FIX_THIS_WEEK: 2,
+    Verdict.STOP_NOW: 3,
+}
+
+
+def _merge_faults(
+    primary: tuple[FiredFault, ...], extra: tuple[FiredFault, ...]
+) -> tuple[FiredFault, ...]:
+    """Combine two fault tuples, preserving order and deduplicating by fault_id."""
+    seen = {f.fault_id for f in primary}
+    return (*primary, *(f for f in extra if f.fault_id not in seen))
+
+
 def _prepare_context(
     machine: Machine,
     readings: Sequence[Reading],
     class_spec: MachineClassSpec,
     now: datetime | None,
-) -> tuple[Zone, Confidence, TrendResult, BaselineResult, Signals]:
-    """Compute zone, confidence, trend, personal baseline, and normalized signals."""
+) -> tuple[EffectiveZoneResult, Signals | None, TrendResult, BaselineResult, Signals]:
+    """Compute effective zone, confidence, trend, baseline, and signals."""
     ordered = sorted(readings, key=lambda r: r.timestamp)
     latest = ordered[-1]
     boundaries = resolve_boundaries(machine, class_spec)
-    zone, confidence = resolve_latest_zone(latest, boundaries)
+    zone_res = effective_zone(ordered, boundaries, now)
     trend = compute_trend(ordered, boundaries, now=now)
     baseline = compute_baseline(ordered, machine, boundaries)
-    signals = build_signals(latest, machine, zone, class_spec.service_interval_hours, baseline)
-    return zone, confidence, trend, baseline, signals
+    interval = class_spec.service_interval_hours
+    meter = zone_res.source_meter
+    use_meter = zone_res.held_by is not None and meter is not None
+    primary_r = meter if (zone_res.held_by is not None and meter is not None) else latest
+    signals = build_signals(primary_r, machine, zone_res.zone, interval, baseline)
+    extra_r = (latest if use_meter else meter) if meter is not None else None
+    extra_sig = (
+        build_signals(extra_r, machine, zone_res.zone, interval, baseline)
+        if extra_r is not None
+        else None
+    )
+    return zone_res, extra_sig, trend, baseline, signals
+
+
+def _apply_evidence(
+    zone_res: EffectiveZoneResult,
+    extra_sig: Signals | None,
+    trend: TrendResult,
+    sig: Signals,
+    rules: Sequence[RuleSpec],
+) -> tuple[tuple[FiredFault, ...], int, VerdictDecision]:
+    """Evaluate faults, health, and verdict, retaining prior meter fault evidence if present."""
+    faults = detect_faults(sig, rules)
+    health = compute_health(sig, trend)
+    dec = determine_verdict(sig, trend, faults, health, zone_res.confidence)
+    if extra_sig is None:
+        return faults, health, dec
+    faults = _merge_faults(faults, detect_faults(extra_sig, rules))
+    if zone_res.held_by is None:
+        health = min(health, compute_health(extra_sig, trend))
+        m_dec = determine_verdict(extra_sig, trend, faults, health, Confidence.HIGH)
+        if _VERDICT_ORDER[m_dec.verdict] > _VERDICT_ORDER[dec.verdict]:
+            dec = VerdictDecision(m_dec.verdict, dec.hint)
+    return faults, health, dec
 
 
 def assess_machine(
@@ -102,14 +151,23 @@ def assess_machine(
     """Run the full deterministic assessment pipeline for a machine."""
     if not readings:
         raise InvalidInputError(f"Machine '{machine.name}' has no readings to assess.")
-    zone, conf, trend, base, sig = _prepare_context(machine, readings, class_spec, now)
-    rules = fault_specs.values() if isinstance(fault_specs, Mapping) else fault_specs
-    faults = detect_faults(sig, rules)
-    health = compute_health(sig, trend)
-    dec = determine_verdict(sig, trend, faults, health, conf)
+    zone_res, extra_sig, trend, base, sig = _prepare_context(machine, readings, class_spec, now)
+    rules = tuple(fault_specs.values()) if isinstance(fault_specs, Mapping) else tuple(fault_specs)
+    faults, health, dec = _apply_evidence(zone_res, extra_sig, trend, sig, rules)
     risk = compute_risk(health, machine.criticality)
     return Assessment(
-        machine, zone, conf, trend, sig, faults, health, dec.verdict, risk, base, dec.hint
+        machine,
+        zone_res.zone,
+        zone_res.confidence,
+        trend,
+        sig,
+        faults,
+        health,
+        dec.verdict,
+        risk,
+        base,
+        dec.hint,
+        zone_res.held_by,
     )
 
 

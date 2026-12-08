@@ -56,13 +56,12 @@ const r1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
 
 /** @param {S} m @param {S[]} hist @param {number} days */
 function nextDrift(m, hist, days) {
-  const l = hist[hist.length - 1];
-  if (!m.drift || !l || l.mode !== "meter") return null;
-  return { ...l, timestamp: new Date(new Date(l.timestamp).getTime() + days * 86400_000).toISOString(),
-    vibration_rms: Math.min(50, Math.max(0, r1((l.vibration_rms || 0) + m.drift.vibration_per_day * days))),
-    bearing_temp_c: Math.min(150, r1((l.bearing_temp_c || 45) + m.drift.bearing_temp_per_day * days)),
-    current_a: Math.min(2000, Math.max(0, r1((l.current_a || m.rated_current_a) + m.drift.current_per_day * days))),
-    hours_since_service: Math.round((l.hours_since_service || 0) + m.drift.hours_per_day * days) };
+  const l = hist[hist.length - 1], d = m.drift;
+  if (!d || !l || l.mode !== "meter") return null;
+  const cl = (/** @type {number} */ v, /** @type {number} */ hi) => Math.min(hi, Math.max(0, r1(v)));
+  return { ...l, timestamp: new Date(new Date(l.timestamp).getTime() + days * 864e5).toISOString(),
+    vibration_rms: cl((l.vibration_rms || 0) + d.vibration_per_day * days, 50), bearing_temp_c: cl((l.bearing_temp_c || 45) + d.bearing_temp_per_day * days, 150),
+    current_a: cl((l.current_a || m.rated_current_a) + d.current_per_day * days, 2e3), hours_since_service: Math.round((l.hours_since_service || 0) + d.hours_per_day * days) };
 }
 
 /** @param {S} st @param {number} [days] @returns {S} */

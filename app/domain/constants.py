@@ -61,6 +61,9 @@ QC_SEVERITY_A = 0
 QC_SEVERITY_B = 1
 QC_SEVERITY_C = 2
 QC_SEVERITY_D = 3
+# Window (days) in which a recent meter measurement cannot be cleared by a hand Quick Check,
+# preventing a low-confidence visual/sensory check from masking a measured ISO fault.
+MEASURED_EVIDENCE_HOLD_DAYS = 14
 
 # Default maintenance window parameters
 SUNDAY_WEEKDAY = 6

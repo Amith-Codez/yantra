@@ -12,14 +12,14 @@ const brand = () => el("a", { href: "#/fleet", className: "brand" }, el("img", {
 
 /** @param {S} st @param {string} seg @param {boolean} stop @param {S} acts */
 function sidebar(st, seg, stop, acts) {
-  const f = seg === "fleet" || seg === "machine";
+  const f = seg === "fleet" || seg === "machine", dk = st.theme === "dark", ls = ["en", "hi", "mr"];
   return [brand(),
     el("button", { type: "button", className: "btn btn-accent btn-check-main", onClick: () => acts.onOpenCheck() }, icon("check", 18), t("nav_check_short")),
     el("nav", { className: "nav-list", "aria-label": "Main" }, lnk("#/fleet", "fleet", t("nav_fleet"), f, stop, "nav-item"),
       lnk("#/week", "week", t("nav_week"), seg === "week", false, "nav-item"), lnk("#/settings", "settings", t("nav_settings"), seg === "settings", false, "nav-item")),
     el("div", { className: "sidebar-foot" },
-      el("button", { type: "button", className: "btn btn-ghost", onClick: () => acts.onLang(["en", "hi", "mr"][(["en", "hi", "mr"].indexOf(st.lang) + 1) % 3]) }, icon("globe", 18), st.lang === "hi" ? "हिंदी" : st.lang === "mr" ? "मराठी" : "English"),
-      el("button", { type: "button", className: "btn btn-ghost", onClick: () => acts.onTheme(st.theme === "dark" ? "light" : "dark") }, icon(st.theme === "dark" ? "sun" : "moon", 18), st.theme === "dark" ? t("theme_light") : t("theme_dark")))];
+      el("button", { type: "button", className: "btn btn-ghost", onClick: () => acts.onLang(ls[(ls.indexOf(st.lang) + 1) % 3]) }, icon("globe", 18), { en: "English", hi: "हिंदी", mr: "मराठी" }[st.lang] || "English"),
+      el("button", { type: "button", className: "btn btn-ghost", onClick: () => acts.onTheme(dk ? "light" : "dark") }, icon(dk ? "sun" : "moon", 18), t(dk ? "theme_light" : "theme_dark")))];
 }
 
 /** @param {S} st @param {string} seg @param {boolean} stop @param {S} acts */

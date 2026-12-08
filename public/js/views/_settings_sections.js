@@ -12,6 +12,7 @@ import { isValidLimits, parseReadingsCsv } from "../plausibility.js";
 let edit = null;
 const lim = (/** @type {S | undefined} */ l, /** @type {string} */ k) => (l && l[k] ? String(l[k]) : "");
 const parseLim = (/** @type {S} */ fs) => (!fs.ab || !fs.bc || !fs.cd ? null : isValidLimits(Number(fs.ab), Number(fs.bc), Number(fs.cd)) ? { ab: Number(fs.ab), bc: Number(fs.bc), cd: Number(fs.cd) } : (showToast(t("err_generic")), "bad"));
+const gBtn = (/** @type {string} */ cls, /** @type {string} */ aria, /** @type {string} */ ic, /** @type {() => void} */ fn) => el("button", { type: "button", className: `${cls} btn-icon`, "aria-label": aria, onClick: fn }, icon(ic, 16));
 
 /** @param {S} fs @param {(m: S) => void} onSave */
 function submitM(fs, onSave) {
@@ -26,7 +27,7 @@ function submitM(fs, onSave) {
 
 /** @param {S | null} cur @param {S[]} cls */
 function formState(cur, cls) {
-  const c = Object.assign({ name: "", machine_class: cls.length ? cls[0].id : "medium_rigid", rated_current_a: 15, criticality: { downtime_cost_per_hour: 3000 } }, cur || {}), l = c.custom_limits;
+  const c = { name: "", machine_class: cls[0]?.id || "medium_rigid", rated_current_a: 15, criticality: { downtime_cost_per_hour: 3000 }, ...cur }, l = c.custom_limits;
   return { name: c.name, machine_class: c.machine_class, rated_current_a: c.rated_current_a, cost: c.criticality.downtime_cost_per_hour, ab: lim(l, "ab"), bc: lim(l, "bc"), cd: lim(l, "cd") };
 }
 
@@ -51,10 +52,10 @@ function mForm(lang, cls, onSave, onCancel) {
 export function buildMachinesSection(st, cls, acts) {
   const rows = st.machines.map((m) => el("tr", {}, el("td", {}, el("strong", {}, m.name)), el("td", { className: "muted" }, m.machine_class), el("td", { className: "num" }, `${m.rated_current_a} A`),
     el("td", {}, el("div", { className: "row" },
-      el("button", { type: "button", className: "btn-ghost btn-icon", "aria-label": `${t("edit_btn")} ${m.name}`, onClick: () => { edit = m; acts.onRefresh(); } }, icon("edit", 16)),
-      el("button", { type: "button", className: "btn-danger btn-icon", "aria-label": `${t("delete_btn")} ${m.name}`, onClick: async () => { if (await confirmAction(t("confirm_delete_title"), t("confirm_delete_body", { name: m.name }), t("delete_btn"))) acts.onDeleteMachine(m.id); } }, icon("trash", 16))))));
+      gBtn("btn-ghost", `${t("edit_btn")} ${m.name}`, "edit", () => { edit = m; acts.onRefresh(); }),
+      gBtn("btn-danger", `${t("delete_btn")} ${m.name}`, "trash", async () => { if (await confirmAction(t("confirm_delete_title"), t("confirm_delete_body", { name: m.name }), t("delete_btn"))) acts.onDeleteMachine(m.id); })))));
   return el("div", { className: "stack" }, el("div", { className: "chart-wrap list-defer" }, el("table", { className: "data-table" },
-    el("thead", {}, el("tr", {}, el("th", {}, t("machine_name")), el("th", {}, t("machine_class")), el("th", {}, t("rated_current")), el("th", {}, ""))), el("tbody", {}, ...rows))),
+    el("thead", {}, el("tr", {}, ...["machine_name", "machine_class", "rated_current"].map((k) => el("th", {}, t(k))), el("th", {}))), el("tbody", {}, ...rows))),
   mForm(st.lang, cls, acts.onSaveMachine, acts.onRefresh));
 }
 

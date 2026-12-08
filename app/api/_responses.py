@@ -1,5 +1,7 @@
 """Response schemas for health, machine classes, and machine assessments."""
 
+from datetime import datetime
+
 from pydantic import BaseModel
 
 from app.domain.models import Confidence, Verdict, Zone
@@ -77,6 +79,15 @@ class BaselineOut(BaseModel):
     temp_above_baseline: bool
 
 
+class HeldMeasurementOut(BaseModel):
+    """Recent meter reading holding a worse zone when a Quick Check cannot clear it."""
+
+    zone: Zone
+    vibration_rms: float
+    measured_at: datetime
+    days_ago: int
+
+
 class AssessmentResponse(BaseModel):
     """Response for POST /api/assess."""
 
@@ -91,12 +102,20 @@ class AssessmentResponse(BaseModel):
     verdict: Verdict
     risk: RiskOut
     hint: str | None
+    held_by_measurement: HeldMeasurementOut | None = None
     why: list[str]
 
 
 def _build_why_lines(a: Assessment) -> list[str]:
     """Build human-readable explanation lines for the Why? expander."""
     lines = [f"Vibration zone {a.zone.value} (confidence: {a.confidence.value})."]
+    if a.held_by_measurement is not None:
+        h = a.held_by_measurement
+        lines.append(
+            f"Hand check cannot clear a measured problem: last meter reading {h.vibration_rms} "
+            f"mm/s (zone {h.zone.value}, {h.days_ago} days ago). "
+            "Re-measure with a meter to confirm the fix."
+        )
     if a.trend.status == TrendStatus.WORSENING and a.trend.days_to_next_zone is not None:
         lines.append(
             f"Rising trend ({a.trend.slope_per_day} mm/s/day): "
@@ -146,6 +165,16 @@ def to_assessment_response(a: Assessment) -> AssessmentResponse:
     risk = RiskOut(
         likelihood=a.risk.likelihood, consequence=a.risk.consequence, priority=a.risk.priority
     )
+    held = (
+        HeldMeasurementOut(
+            zone=a.held_by_measurement.zone,
+            vibration_rms=a.held_by_measurement.vibration_rms,
+            measured_at=a.held_by_measurement.measured_at,
+            days_ago=a.held_by_measurement.days_ago,
+        )
+        if a.held_by_measurement is not None
+        else None
+    )
     return AssessmentResponse(
         machine_id=a.machine.id,
         machine_name=a.machine.name,
@@ -158,5 +187,6 @@ def to_assessment_response(a: Assessment) -> AssessmentResponse:
         verdict=a.verdict,
         risk=risk,
         hint=a.hint,
+        held_by_measurement=held,
         why=_build_why_lines(a),
     )

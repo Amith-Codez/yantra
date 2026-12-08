@@ -1,10 +1,16 @@
 """Unit tests for vibration zones and Quick Check mapping."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from app.adapters.data_loader import load_knowledge_base
-from app.domain.constants import QC_SEVERITY_A, QC_SEVERITY_B, QC_SEVERITY_C, QC_SEVERITY_D
+from app.domain.constants import (
+    MEASURED_EVIDENCE_HOLD_DAYS,
+    QC_SEVERITY_A,
+    QC_SEVERITY_B,
+    QC_SEVERITY_C,
+    QC_SEVERITY_D,
+)
 from app.domain.models import (
     Confidence,
     HeatLevel,
@@ -14,10 +20,12 @@ from app.domain.models import (
     ReadingMode,
     ShakingLevel,
     SoundLevel,
+    Verdict,
     Zone,
     ZoneBoundaries,
 )
 from app.domain.quick_check import assess_quick_check, resolve_latest_zone
+from app.domain.risk import assess_machine
 from app.domain.zones import classify_vibration, next_zone_boundary, zone_rank
 
 
@@ -109,3 +117,76 @@ def test_resolve_latest_zone_modes_and_errors() -> None:
         resolve_latest_zone(Reading(ts, ReadingMode.METER), b)
     with pytest.raises(InvalidInputError):
         resolve_latest_zone(Reading(ts, ReadingMode.QUICK_CHECK), b)
+
+
+def test_cnc_lathe_repro_normal_quick_check_cannot_clear_zone_d() -> None:
+    """Exact bug repro: normal Quick Check after CNC Lathe 1 meter fault stays STOP_NOW."""
+    kb = load_knowledge_base()
+    entry = kb.sample_fleet[0]  # CNC Lathe 1: 5.2 mm/s (zone D), 94C
+    cls = kb.machine_classes[entry.machine.machine_class]
+    qc = Reading(
+        entry.readings[-1].timestamp + timedelta(days=1),
+        ReadingMode.QUICK_CHECK,
+        quick_check=QuickCheckInput(),
+    )
+    res = assess_machine(entry.machine, [*entry.readings, qc], cls, kb.faults)
+    assert res.verdict == Verdict.STOP_NOW
+    assert res.zone == Zone.D
+    assert res.confidence == Confidence.HIGH
+    assert res.health <= 10
+    assert res.held_by_measurement is not None
+    assert res.held_by_measurement.zone == Zone.D
+    assert "bearing_failure" in [f.fault_id for f in res.faults]
+
+
+def test_hold_expiry_and_meter_clear() -> None:
+    """Quick Check applies outside 14d, and a newer Zone-A meter clears prior faults."""
+    kb = load_knowledge_base()
+    entry = kb.sample_fleet[0]
+    cls = kb.machine_classes[entry.machine.machine_class]
+    base_ts = entry.readings[-1].timestamp
+    stale_qc = Reading(
+        base_ts + timedelta(days=MEASURED_EVIDENCE_HOLD_DAYS + 1),
+        ReadingMode.QUICK_CHECK,
+        quick_check=QuickCheckInput(),
+    )
+    stale_res = assess_machine(entry.machine, [*entry.readings, stale_qc], cls, kb.faults)
+    assert stale_res.verdict == Verdict.HEALTHY
+    assert stale_res.confidence == Confidence.LOW
+    assert stale_res.held_by_measurement is None
+
+    clear_m = Reading(base_ts + timedelta(days=1), ReadingMode.METER, vibration_rms=0.8)
+    after_qc = Reading(
+        base_ts + timedelta(days=2), ReadingMode.QUICK_CHECK, quick_check=QuickCheckInput()
+    )
+    cleared = assess_machine(entry.machine, [entry.readings[-1], clear_m, after_qc], cls, kb.faults)
+    assert cleared.verdict == Verdict.HEALTHY
+    assert cleared.held_by_measurement is None
+
+
+def test_hold_escalation_and_same_zone_faults() -> None:
+    """Worse Quick Check escalates; same-zone Quick Check preserves meter STOP_NOW."""
+    kb = load_knowledge_base()
+    entry = kb.sample_fleet[0]
+    cls = kb.machine_classes[entry.machine.machine_class]
+    base_ts = entry.readings[-1].timestamp
+    c_hot = Reading(
+        base_ts, ReadingMode.METER, vibration_rms=3.2, bearing_temp_c=95.0, current_a=30.0
+    )
+    c_qc = Reading(
+        base_ts + timedelta(days=1),
+        ReadingMode.QUICK_CHECK,
+        quick_check=QuickCheckInput(shaking=ShakingLevel.MORE),
+    )
+    assert assess_machine(entry.machine, [c_hot, c_qc], cls, kb.faults).verdict == Verdict.STOP_NOW
+
+    c_meter = Reading(base_ts, ReadingMode.METER, vibration_rms=3.2)
+    worse_qc = Reading(
+        base_ts + timedelta(days=1),
+        ReadingMode.QUICK_CHECK,
+        quick_check=QuickCheckInput(sound=SoundLevel.GRINDING, heat=HeatLevel.TOO_HOT),
+    )
+    escalated = assess_machine(entry.machine, [c_meter, worse_qc], cls, kb.faults)
+    assert escalated.verdict == Verdict.STOP_NOW
+    assert escalated.zone == Zone.D
+    assert escalated.held_by_measurement is None

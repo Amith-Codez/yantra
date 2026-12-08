@@ -5,8 +5,9 @@ import { el, svgEl } from "../dom.js";
 /** @param {number} score @param {string} verdict @param {{ size?: number, stroke?: number }} [opts] @returns {HTMLElement} */
 export function renderHealthRing(score, verdict, opts = {}) {
   const s = opts.size || 52, sw = opts.stroke || 5, r = (s - sw) / 2, c = 2 * Math.PI * r, pct = Math.max(0, Math.min(100, score)), off = c * (1 - pct / 100);
-  const bg = svgEl("circle", { cx: s / 2, cy: s / 2, r, "stroke-width": sw, class: "ring-bg", "data-zero": pct === 0 ? "1" : "0" });
-  const fg = svgEl("circle", { cx: s / 2, cy: s / 2, r, "stroke-width": sw, class: "ring-fg", "data-verdict": verdict, "stroke-dasharray": c.toFixed(1), "stroke-dashoffset": off.toFixed(1) });
+  const ring = { cx: s / 2, cy: s / 2, r, "stroke-width": sw };
+  const bg = svgEl("circle", { ...ring, class: "ring-bg", "data-zero": pct ? "0" : "1" });
+  const fg = svgEl("circle", { ...ring, class: "ring-fg", "data-verdict": verdict, "stroke-dasharray": c.toFixed(1), "stroke-dashoffset": off.toFixed(1) });
   const val = el("span", { className: "ring-val num" }, `${pct}`);
   const wrap = el("div", { className: "ring-wrap", dataset: { size: String(s) } },
     svgEl("svg", { viewBox: `0 0 ${s} ${s}`, width: s, height: s, className: "ring-svg", "aria-hidden": "true" }, bg, fg), val);

@@ -9,8 +9,9 @@ import { renderHealthRing } from "./health-ring.js";
 
 /** @param {S | null} a @returns {string} */
 export const pickCardReason = (a) => (!a ? t("trend_need_more")
-  : a.baseline?.changed_from_baseline ? t("normal_changed", { delta: Math.round((a.baseline.vibration_delta || 0) * 10) / 10 })
-    : formatTrendSummary(a.trend, t));
+  : a.held_by_measurement ? t("held_card_reason")
+    : a.baseline?.changed_from_baseline ? t("normal_changed", { delta: Math.round((a.baseline.vibration_delta || 0) * 10) / 10 })
+      : formatTrendSummary(a.trend, t));
 
 /** @param {S} m @param {S | null} a @param {{ onCheck: (id: string) => void, onOpen: (id: string) => void }} acts */
 export function renderVerdictCard(m, a, acts) {

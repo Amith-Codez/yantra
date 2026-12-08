@@ -4,6 +4,8 @@ import { el } from "../dom.js";
 import { t } from "../i18n.js";
 import { icon } from "../icons.js";
 
+const dlg = (/** @type {string} */ id) => /** @type {HTMLDialogElement | null} */ (document.getElementById(id));
+
 /** @param {HTMLDialogElement} d */
 export function installLightDismissFallback(d) {
   if ("closedBy" in HTMLDialogElement.prototype) return;
@@ -15,7 +17,7 @@ export function installLightDismissFallback(d) {
 
 /** @param {string} title @param {HTMLElement} body */
 export function openSheet(title, body) {
-  const d = /** @type {HTMLDialogElement | null} */ (document.getElementById("check-dialog"));
+  const d = dlg("check-dialog");
   if (!d) return null;
   if (!d.dataset.boundClose) { d.dataset.boundClose = "1"; installLightDismissFallback(d); d.addEventListener("close", () => { d.returnValue = ""; }); }
   const head = el("div", { className: "row-between" }, el("h1", { id: "check-dialog-title" }, title),
@@ -25,11 +27,11 @@ export function openSheet(title, body) {
   return d;
 }
 
-export function closeSheet() { const d = /** @type {HTMLDialogElement | null} */ (document.getElementById("check-dialog")); if (d?.open) d.close(""); }
+export function closeSheet() { const d = dlg("check-dialog"); if (d?.open) d.close(""); }
 
 /** @param {string} title @param {string} body @param {string} okLbl @returns {Promise<boolean>} */
 export function confirmAction(title, body, okLbl) {
-  const d = /** @type {HTMLDialogElement | null} */ (document.getElementById("confirm-dialog"));
+  const d = dlg("confirm-dialog");
   if (!d) return Promise.resolve(false);
   return new Promise((res) => {
     const end = (/** @type {boolean} */ ok) => { if (d.open) d.close(""); d.returnValue = ""; res(ok); };

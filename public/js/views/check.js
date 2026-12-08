@@ -10,19 +10,19 @@ import { t } from "../i18n.js";
 import { icon } from "../icons.js";
 import { buildMeterPanel, buildQuickPanel, buildSpeakPanel } from "./_check_panels.js";
 
-/** @param {S} d @param {S} res */
-const applyM = (d, res) => { for (const k of ["vibration_rms", "bearing_temp_c", "current_a"]) if (res[k] !== null && res[k] !== undefined) { d.meter[k] = res[k]; d.mode = "meter"; } };
+const okV = (/** @type {unknown} */ v) => v !== null && v !== undefined;
 /** @param {S} d @param {S} res */
 const applyQ = (d, res) => {
-  let h = false; for (const k of ["sound", "heat", "shaking"]) if (res[k]) { d.qc[k] = res[k]; h = true; }
-  if (res.leak_or_smell !== null && res.leak_or_smell !== undefined) { d.qc.leak_or_smell = Boolean(res.leak_or_smell); h = true; }
+  let h = okV(res.leak_or_smell); if (h) d.qc.leak_or_smell = Boolean(res.leak_or_smell);
+  for (const k of ["sound", "heat", "shaking"]) if (res[k]) { d.qc[k] = res[k]; h = true; }
   if (h && d.mode === "speak") d.mode = "quick";
 };
 /** @param {S} d @param {S} res @param {S[]} ms */
 const applyV = (d, res, ms) => {
-  const m = res.machine_name ? ms.find((x) => x.name.toLowerCase() === res.machine_name.toLowerCase()) : null;
+  const m = res.machine_name && ms.find((x) => x.name.toLowerCase() === res.machine_name.toLowerCase());
   if (m) d.machineId = m.id;
-  applyM(d, res); applyQ(d, res); if (res.breakdown) d.breakdown = true;
+  for (const k of ["vibration_rms", "bearing_temp_c", "current_a"]) if (okV(res[k])) { d.meter[k] = res[k]; d.mode = "meter"; }
+  applyQ(d, res); if (res.breakdown) d.breakdown = true;
 };
 
 /** @param {S} d @param {boolean} brk */

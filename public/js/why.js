@@ -12,20 +12,14 @@ const PAIR = { temp_level: ["critical", "ev_temp_level_critical", "ev_temp_level
 export const faultLabel = (id, tr) => { const k = `fault_${id}`, s = tr(k); return s === k ? id.replaceAll("_", " ") : s; };
 
 /** @param {{ field: string, value: any }} ev @param {Tr} tr */
-export function formatEvidence(ev, tr) {
-  if (ev.field === "zone_rank") return tr("ev_zone_rank", { zone: Z[Number(ev.value)] || "D" });
-  const p = PAIR[ev.field];
-  if (p) return tr(ev.value === p[0] ? p[1] : p[2]);
-  return DIR[ev.field] ? tr(DIR[ev.field]) : ev.field.replaceAll(".", " ").replaceAll("_", " ");
-}
+export const formatEvidence = (ev, tr) => (ev.field === "zone_rank" ? tr("ev_zone_rank", { zone: Z[Number(ev.value)] || "D" })
+  : PAIR[ev.field] ? tr(ev.value === PAIR[ev.field][0] ? PAIR[ev.field][1] : PAIR[ev.field][2])
+    : DIR[ev.field] ? tr(DIR[ev.field]) : ev.field.replaceAll(".", " ").replaceAll("_", " "));
 
 /** @param {S | null | undefined} t0 @param {Tr} tr */
-function trendTxt(t0, tr) {
-  if (!t0 || t0.status === "insufficient_data") return tr("why_trend_insufficient");
-  if (t0.status === "stable") return tr("why_trend_stable");
-  if (t0.status === "beyond_horizon") return tr("why_trend_beyond");
-  return t0.days_to_next_zone !== null && t0.days_to_next_zone !== undefined ? tr("why_trend_worsening", { days: t0.days_to_next_zone, zone: t0.next_zone || "" }) : tr("why_trend_worsening_d");
-}
+const trendTxt = (t0, tr) => (!t0 || t0.status === "insufficient_data" ? tr("why_trend_insufficient")
+  : t0.status === "stable" ? tr("why_trend_stable") : t0.status === "beyond_horizon" ? tr("why_trend_beyond")
+    : t0.days_to_next_zone !== null && t0.days_to_next_zone !== undefined ? tr("why_trend_worsening", { days: t0.days_to_next_zone, zone: t0.next_zone || "" }) : tr("why_trend_worsening_d"));
 
 /** @param {Array<{ field: string }>} evs */
 function pickIc(evs) {
@@ -53,10 +47,12 @@ function pushFaults(faults, tr, out) {
 /** @param {S | null | undefined} a @param {Tr} tr @returns {Array<{ iconName: string, text: string }>} */
 export function buildWhyItems(a, tr) {
   if (!a) return [];
+  const h = a.held_by_measurement, tl = trendTxt(a.trend, tr);
   /** @type {Array<{ iconName: string, text: string }>} */
   const out = [{ iconName: "vibration", text: tr(`why_zone_${a.zone || "A"}`) }];
+  if (h) out.push({ iconName: "gauge", text: tr("why_held_meter", { vib: h.vibration_rms, zone: h.zone, days: h.days_ago }) });
   if (a.confidence === "low") out.push({ iconName: "alert", text: tr("why_low_conf") });
-  const tl = trendTxt(a.trend, tr); if (tl) out.push({ iconName: "trendUp", text: tl });
+  if (tl) out.push({ iconName: "trendUp", text: tl });
   pushBase(a.baseline, tr, out); pushFaults(a.faults, tr, out);
   return out;
 }

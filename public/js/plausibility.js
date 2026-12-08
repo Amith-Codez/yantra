@@ -6,9 +6,9 @@ const isNum = (/** @type {unknown} */ v) => typeof v === "number" && Number.isFi
 export function checkPlausibility(r, tr) {
   /** @type {string[]} */
   const h = [];
-  if (isNum(r.vibration_rms) && Number(r.vibration_rms) > 30) h.push(tr("plaus_vib_temp", { val: Number(r.vibration_rms) }));
-  if (isNum(r.bearing_temp_c) && Number(r.bearing_temp_c) > 120) h.push(tr("plaus_temp_f", { val: Number(r.bearing_temp_c) }));
-  if (isNum(r.ambient_temp_c) && Number(r.ambient_temp_c) > 50) h.push(tr("plaus_ambient_high", { val: Number(r.ambient_temp_c) }));
+  for (const [v, lim, k] of /** @type {Array<[any, number, string]>} */ ([[r.vibration_rms, 30, "plaus_vib_temp"], [r.bearing_temp_c, 120, "plaus_temp_f"], [r.ambient_temp_c, 50, "plaus_ambient_high"]])) {
+    if (isNum(v) && Number(v) > lim) h.push(tr(k, { val: Number(v) }));
+  }
   if (r.current_a === 0) h.push(tr("plaus_current_zero"));
   return h;
 }
@@ -33,9 +33,9 @@ function parseRow(cols, ln, map) {
   const [name, ts, v, b, a, c, h] = cols.map((x) => x.trim()), id = map.get((name || "").toLowerCase()), dt = new Date(ts || "");
   if (!id) return { error: `Line ${ln}: unknown machine "${name || ""}"` };
   if (Number.isNaN(dt.getTime())) return { error: `Line ${ln}: invalid date "${ts || ""}"` };
-  const nums = { vib: optNum(v), bear: optNum(b), amb: optNum(a), curr: optNum(c), hrs: optNum(h) }, err = checkB(ln, nums);
+  const n = { vib: optNum(v), bear: optNum(b), amb: optNum(a), curr: optNum(c), hrs: optNum(h) }, err = checkB(ln, n);
   if (err) return { error: err };
-  return { machineId: id, reading: { timestamp: dt.toISOString(), mode: "meter", vibration_rms: nums.vib, bearing_temp_c: nums.bear, ambient_temp_c: nums.amb, current_a: nums.curr, hours_since_service: nums.hrs, breakdown: false, note: "" } };
+  return { machineId: id, reading: { timestamp: dt.toISOString(), mode: "meter", vibration_rms: n.vib, bearing_temp_c: n.bear, ambient_temp_c: n.amb, current_a: n.curr, hours_since_service: n.hrs, breakdown: false, note: "" } };
 }
 
 /** @param {string} csv @param {Array<{ id: string, name: string }>} machines */

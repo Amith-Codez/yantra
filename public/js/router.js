@@ -36,6 +36,5 @@ export const filterFleetMachines = (sorted, as, f) => (!f ? sorted : sorted.filt
 
 /** @param {Array<{ id: string, kind: string, text: string }>} steps */
 export const groupWorkOrderSteps = (steps) =>
-  [{ key: "safety", labelKey: "wo_group_safety", iconName: "shield" }, { key: "check", labelKey: "wo_group_check", iconName: "check" },
-    { key: "task", labelKey: "wo_group_fix", iconName: "wrench" }, { key: "closing", labelKey: "wo_group_finish", iconName: "gauge" }]
-    .map((g) => ({ ...g, steps: steps.filter((s) => s.kind === g.key) })).filter((g) => g.steps.length > 0);
+  [["safety", "wo_group_safety", "shield"], ["check", "wo_group_check", "check"], ["task", "wo_group_fix", "wrench"], ["closing", "wo_group_finish", "gauge"]]
+    .map(([key, labelKey, iconName]) => ({ key, labelKey, iconName, steps: steps.filter((s) => s.kind === key) })).filter((g) => g.steps.length > 0);

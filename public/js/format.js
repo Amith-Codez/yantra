@@ -10,13 +10,9 @@ export const formatVerdict = (v, tr) => `${verdictIcon(v)} ${tr(`verdict_${v}`)}
 export const formatVerdictText = (v, tr) => tr(`verdict_${v}`);
 
 /** @param {{ status?: string, days_to_next_zone?: number | null, next_zone?: string | null } | null | undefined} t0 @param {(k: string, vars?: Record<string, string | number>) => string} tr */
-export function formatTrendSummary(t0, tr) {
-  if (!t0 || t0.status === "insufficient_data") return tr("trend_need_more");
-  if (t0.status === "stable") return tr("trend_stable");
-  if (t0.status === "beyond_horizon") return tr("trend_beyond");
-  if (t0.days_to_next_zone !== null && t0.days_to_next_zone !== undefined) return tr("days_to_next", { days: t0.days_to_next_zone, zone: t0.next_zone || "" });
-  return tr("trend_worsening_d");
-}
+export const formatTrendSummary = (t0, tr) => (!t0 || t0.status === "insufficient_data" ? tr("trend_need_more")
+  : t0.status === "stable" ? tr("trend_stable") : t0.status === "beyond_horizon" ? tr("trend_beyond")
+    : t0.days_to_next_zone !== null && t0.days_to_next_zone !== undefined ? tr("days_to_next", { days: t0.days_to_next_zone, zone: t0.next_zone || "" }) : tr("trend_worsening_d"));
 
 /** @param {string} iso @param {string} [lang] */
 export function formatShortDate(iso, lang = "en") {

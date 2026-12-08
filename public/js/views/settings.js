@@ -29,9 +29,9 @@ const prefsTab = (st, acts) => el("div", { className: "card grid-2" },
 
 /** @param {S} st @param {() => void} onReset */
 function dataCard(st, onReset) {
-  const exp = el("button", { type: "button", onClick: () => { const u = URL.createObjectURL(new Blob([JSON.stringify(st, null, 2)], { type: "application/json" })); el("a", { href: u, download: "yantra-backup.json" }).click(); URL.revokeObjectURL(u); } }, t("export_json"));
-  const rst = el("button", { type: "button", className: "btn-danger", onClick: async () => { if (await confirmAction(t("confirm_reset_title"), t("confirm_reset_body"), t("reset_app"))) onReset(); } }, icon("trash", 16), t("reset_app"));
-  return el("div", { className: "card row-between" }, exp, rst);
+  const exp = () => { const u = URL.createObjectURL(new Blob([JSON.stringify(st, null, 2)], { type: "application/json" })); el("a", { href: u, download: "yantra-backup.json" }).click(); URL.revokeObjectURL(u); };
+  const rst = async () => { if (await confirmAction(t("confirm_reset_title"), t("confirm_reset_body"), t("reset_app"))) onReset(); };
+  return el("div", { className: "card row-between" }, el("button", { type: "button", onClick: exp }, t("export_json")), el("button", { type: "button", className: "btn-danger", onClick: rst }, icon("trash", 16), t("reset_app")));
 }
 
 /** @param {S} st @param {S[]} cls @param {S} acts */

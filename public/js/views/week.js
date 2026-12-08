@@ -24,10 +24,9 @@ function winCol(w, lang) {
 
 /** @param {S} st @param {(n: number) => void} onT */
 const stepper = (st, onT) => {
-  const n = Number(st.technicians || 1);
-  return el("div", { className: "row" }, el("span", { className: "caps" }, t("week_techs")), el("div", { className: "stepper" },
-    el("button", { type: "button", "aria-label": t("tech_dec"), disabled: n <= 1, onClick: () => onT(Math.max(1, n - 1)) }, "−"), el("span", { className: "num" }, String(n)),
-    el("button", { type: "button", "aria-label": t("tech_inc"), disabled: n >= 20, onClick: () => onT(Math.min(20, n + 1)) }, "+")));
+  const n = Number(st.technicians || 1), b = (/** @type {string} */ k, /** @type {boolean} */ dis, /** @type {number} */ d, /** @type {string} */ txt) =>
+    el("button", { type: "button", "aria-label": t(k), disabled: dis, onClick: () => onT(Math.min(20, Math.max(1, n + d))) }, txt);
+  return el("div", { className: "row" }, el("span", { className: "caps" }, t("week_techs")), el("div", { className: "stepper" }, b("tech_dec", n <= 1, -1, "−"), el("span", { className: "num" }, `${n}`), b("tech_inc", n >= 20, 1, "+")));
 };
 
 /** @param {S} st @param {S | null} plan @param {{ onTechChange: (n: number) => void }} acts */

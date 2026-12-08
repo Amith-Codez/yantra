@@ -5,18 +5,20 @@ import { el, svgEl } from "../dom.js";
 import { formatNum, formatShortDate } from "../format.js";
 import { getActiveLang, t } from "../i18n.js";
 
-const [W, H, PL, PR, PT, PB] = [560, 190, 34, 42, 16, 22];
+const [W, H, PL, PR, PT, PB] = [560, 260, 46, 42, 16, 24];
 
 /** @param {SVGElement} svg @param {{ ab: number, bc: number, cd: number }} b @param {number} maxY @param {(v: number) => number} toY */
 function drawBands(svg, b, maxY, toY) {
   const pw = W - PL - PR;
-  for (const [cls, top, bot] of /** @type {Array<[string, number, number]>} */ ([["band-d", maxY, b.cd], ["band-c", b.cd, b.bc], ["band-b", b.bc, b.ab], ["band-a", b.ab, 0]])) {
+  /** @type {Array<[string, string, number, number]>} */
+  const bands = [["band-d", "D", maxY, b.cd], ["band-c", "C", b.cd, b.bc], ["band-b", "B", b.bc, b.ab], ["band-a", "A", b.ab, 0]];
+  for (const [cls, z, top, bot] of bands) {
     const [y1, y2] = [toY(Math.min(maxY, top)), toY(Math.max(0, bot))];
-    if (y2 > y1) svg.append(svgEl("rect", { x: PL, y: y1, width: pw, height: y2 - y1, class: cls }));
+    if (y2 > y1) { svg.append(svgEl("rect", { x: PL, y: y1, width: pw, height: y2 - y1, class: cls })); const t0 = svgEl("text", { x: 4, y: (y1 + y2) / 2 + 4, class: "chart-zone" }); t0.textContent = z; svg.append(t0); }
   }
   for (const val of [b.ab, b.bc, b.cd]) {
     const y = toY(val); svg.append(svgEl("line", { x1: PL, x2: W - PR, y1: y, y2: y, class: "chart-axis" }));
-    const l = svgEl("text", { x: 2, y: y + 4, class: "chart-label" }); l.textContent = String(val); svg.append(l);
+    const l = svgEl("text", { x: 18, y: y + 4, class: "chart-label" }); l.textContent = String(val); svg.append(l);
   }
 }
 

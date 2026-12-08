@@ -14,15 +14,17 @@ const isSet = (/** @type {unknown} */ v) => v !== null && v !== undefined;
 /** @param {S} m @param {S[]} cls */
 const boundsOf = (m, cls) => (m.custom_limits ? m.custom_limits : (() => { const c = cls.find((x) => x.id === m.machine_class); return c ? { ab: c.ab, bc: c.bc, cd: c.cd } : { ab: 1.4, bc: 2.8, cd: 4.5 }; })());
 
+const heldChip = (/** @type {S | null} */ a) => (a?.held_by_measurement ? el("span", { className: "held-chip" }, icon("gauge", 14), t("held_remeasure_chip")) : null);
+
 /** @param {S | null} a @param {S} m @param {S} acts */
 function hero(a, m, acts) {
   const v = a ? a.verdict : "HEALTHY", sc = a ? a.health : 100;
   const ul = el("ul", { className: "why-list stack-sm" }, ...buildWhyItems(a, t).map((it) => el("li", { className: "why-row" }, icon(it.iconName, 16), el("span", {}, it.text))));
-  if (a && a.hint) ul.append(el("li", { className: "why-row muted" }, icon("alert", 16), el("span", {}, a.hint)));
+  if (a?.hint) ul.append(el("li", { className: "why-row muted" }, icon("alert", 16), el("span", {}, a.hint)));
   return el("section", { className: "card stack detail-card" },
     el("div", { className: "row" }, renderHealthRing(sc, v, { size: 84, stroke: 7 }),
       el("div", { className: "stack-sm" }, el("div", { className: "row" }, el("span", { className: "verdict-pill", dataset: { verdict: v } }, formatVerdictText(v, t)), a ? el("span", { className: "chip num" }, t("zone_badge", { zone: a.zone })) : null),
-        el("p", { className: "muted" }, a ? formatTrendSummary(a.trend, t) : t("trend_need_more")))),
+        heldChip(a), el("p", { className: "muted" }, a ? formatTrendSummary(a.trend, t) : t("trend_need_more")))),
     el("div", { className: "row" }, el("a", { href: `#/workorder/${m.id}`, className: "btn btn-accent" }, icon("wrench", 18), t("view_workorder")),
       el("button", { type: "button", onClick: () => acts.onOpenCheck(m.id) }, icon("check", 18), t("nav_check_short"))), ul);
 }
@@ -49,11 +51,11 @@ export function renderMachineView(st, id, cls, acts) {
   if (!m) return el("div", { className: "card" }, el("h1", {}, "Machine not found"));
   const a = st.assessmentsByMachine[m.id] || null, r = st.readingsByMachine[m.id] || [], b = boundsOf(m, cls), flts = a?.faults || [];
   const items = [
-    { id: "readings", label: t("tab_readings"), panel: () => renderReadingsTable(r) },
-    { id: "normal", label: t("tab_normal"), panel: () => normTab(m, r, acts.onSetBaseline, a) },
-    { id: "oem", label: t("tab_oem"), panel: () => el("p", { className: "num" }, `${m.custom_limits ? "OEM" : t("oem_limits_default")}: ${b.ab} / ${b.bc} / ${b.cd} mm/s`) },
-    { id: "issues", label: t("tab_issues"), panel: () => flts.length ? el("ul", { className: "why-list stack-sm" }, ...flts.map((f) => el("li", { className: "why-row" }, icon("alert", 16), el("span", {}, faultLabel(f.fault_id, t))))) : el("p", { className: "muted" }, t("no_faults")) },
-  ];
+    ["readings", "tab_readings", () => renderReadingsTable(r)],
+    ["normal", "tab_normal", () => normTab(m, r, acts.onSetBaseline, a)],
+    ["oem", "tab_oem", () => el("p", { className: "num" }, `${m.custom_limits ? "OEM" : t("oem_limits_default")}: ${b.ab} / ${b.bc} / ${b.cd} mm/s`)],
+    ["issues", "tab_issues", () => flts.length ? el("ul", { className: "why-list stack-sm" }, ...flts.map((f) => el("li", { className: "why-row" }, icon("alert", 16), el("span", {}, faultLabel(f.fault_id, t))))) : el("p", { className: "muted" }, t("no_faults"))],
+  ].map(([k, lk, panel]) => ({ id: String(k), label: t(String(lk)), panel: /** @type {() => HTMLElement} */ (panel) }));
   return el("section", { className: "stack" }, el("div", { className: "page-head" }, el("h1", {}, m.name)),
     el("div", { className: "detail-grid" }, hero(a, m, acts), el("section", { className: "card stack-sm detail-chart-card" }, el("h2", {}, t("detail_chart_title")), renderTrendChart(r, b))),
     el("section", { className: "card" }, renderTabs(items, acts.activeTab, acts.onTab, m.name)));

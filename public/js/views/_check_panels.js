@@ -21,11 +21,11 @@ export const buildQuickPanel = (d) => el("div", { className: "stack-sm" },
 export function buildMeterPanel(d) {
   const hints = el("div", { className: "stack-sm", "aria-live": "polite" });
   const ref = () => hints.replaceChildren(...checkPlausibility(d.meter, t).map((h) => el("div", { className: "hint-box" }, h)));
-  const sp = [["vibration_rms", "meter_vib", 0, 50, "0.1"], ["bearing_temp_c", "meter_bearing", -10, 150, "0.5"],
-    ["ambient_temp_c", "meter_ambient", -10, 60, "0.5"], ["current_a", "meter_current", 0, 2000, "0.1"], ["hours_since_service", "meter_hours", 0, 1e5, "1"]];
+  const sp = [["vibration_rms", "vib", 0, 50, "0.1"], ["bearing_temp_c", "bearing", -10, 150, "0.5"],
+    ["ambient_temp_c", "ambient", -10, 60, "0.5"], ["current_a", "current", 0, 2000, "0.1"], ["hours_since_service", "hours", 0, 1e5, "1"]];
   ref();
   return el("div", { className: "stack-sm" }, hints, ...sp.map(([k, l, lo, hi, s]) =>
-    el("div", {}, el("label", { for: `mtr-${k}` }, t(String(l))), el("input", { id: `mtr-${k}`, type: "number", step: s, min: String(lo), max: String(hi), value: d.meter[k] ?? "",
+    el("div", {}, el("label", { for: `mtr-${k}` }, t(`meter_${l}`)), el("input", { id: `mtr-${k}`, type: "number", step: s, min: String(lo), max: String(hi), value: d.meter[k] ?? "",
       onInput: (/** @type {Event} */ e) => { const v = targetVal(e); d.meter[k] = v === "" ? null : Number(v); ref(); } }))));
 }
 

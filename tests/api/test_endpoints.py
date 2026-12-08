@@ -82,7 +82,28 @@ def test_assess_and_plan_endpoints() -> None:
     assert res_assess.status_code == 200
     body_a = res_assess.json()
     assert body_a["verdict"] == "FIX_THIS_WEEK"
+    assert body_a["held_by_measurement"] is None
     assert len(body_a["why"]) >= 2
+
+    readings = payload["readings"]
+    assert isinstance(readings, list)
+    held_payload = {
+        **payload,
+        "readings": [
+            *readings,
+            {
+                "timestamp": "2026-12-08T09:00:00Z",
+                "mode": "quick_check",
+                "quick_check": {"sound": "normal", "heat": "cool", "shaking": "normal"},
+            },
+        ],
+    }
+    body_held = client.post("/api/assess", json=held_payload).json()
+    assert body_held["verdict"] == "FIX_THIS_WEEK"
+    assert body_held["confidence"] == "high"
+    assert body_held["held_by_measurement"]["zone"] == "C"
+    assert body_held["held_by_measurement"]["vibration_rms"] == 3.8
+    assert any("Hand check cannot clear a measured problem" in line for line in body_held["why"])
 
     res_plan = client.post("/api/plan", json={"machines": [payload], "technicians": 2})
     assert res_plan.status_code == 200

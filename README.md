@@ -110,6 +110,7 @@ make check             # runs ruff check/format, mypy --strict, pytest (>=95% co
 ## 9. Assumptions and Limitations
 - Default machine class thresholds reflect ISO 10816 / ISO 20816 reference guidance; **always follow the machine OEM manual** (`custom_limits` supported per machine).
 - **Quick Check** without a vibration meter provides conservative **low-confidence** screening and explicitly advises measuring with a meter.
+- **Low-confidence hand checks can escalate but never clear a measured fault within 14 days.**
 - Yantra processes manually entered, voice-transcribed, or CSV-imported readings; it does **not** connect directly to live industrial fieldbus/IIoT sensors in v0.1.0.
 - Yantra is an advisory decision-support aid, **not a SIL/PL safety-certified control system**.
 

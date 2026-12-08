@@ -48,4 +48,12 @@ test("buildWhyItems translates cleanly in hi and mr and handles unknown fault fa
   const trEn = makeT("en");
   assert.equal(faultLabel("custom_gear_wear", trEn), "custom gear wear");
   assert.equal(formatEvidence({ field: "current_ratio", value: 1.3 }, trEn), trEn("ev_current_ratio"));
+  const held = buildWhyItems({
+    zone: "D",
+    confidence: "high",
+    held_by_measurement: { zone: "D", vibration_rms: 5.2, measured_at: "2026-12-07T09:00:00Z", days_ago: 1 },
+    trend: { status: "stable" },
+    faults: [],
+  }, trEn);
+  assert.ok(held.some((it) => it.iconName === "gauge" && it.text.includes("5.2 mm/s")));
 });
