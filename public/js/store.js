@@ -8,7 +8,7 @@ export const createInitialState = () => ({ version: 1, onboarded: false, lang: "
 
 /** @returns {S} */
 export function loadState() {
-  try { const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); return p?.version === 1 ? { ...createInitialState(), ...p } : createInitialState(); }
+  try { const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); return p?.version === 1 ? healFutureReadings({ ...createInitialState(), ...p }, Date.now()) : createInitialState(); }
   catch { return createInitialState(); }
 }
 
@@ -59,14 +59,29 @@ function nextDrift(m, hist, days) {
   const l = hist[hist.length - 1], d = m.drift;
   if (!d || !l || l.mode !== "meter") return null;
   const cl = (/** @type {number} */ v, /** @type {number} */ hi) => Math.min(hi, Math.max(0, r1(v)));
-  return { ...l, timestamp: new Date(new Date(l.timestamp).getTime() + days * 864e5).toISOString(),
+  return { ...l, timestamp: l.timestamp,
     vibration_rms: cl((l.vibration_rms || 0) + d.vibration_per_day * days, 50), bearing_temp_c: cl((l.bearing_temp_c || 45) + d.bearing_temp_per_day * days, 150),
     current_a: cl((l.current_a || m.rated_current_a) + d.current_per_day * days, 2e3), hours_since_service: Math.round((l.hours_since_service || 0) + d.hours_per_day * days) };
 }
 
-/** @param {S} st @param {number} [days] @returns {S} */
+/** Move every reading `ms` milliseconds earlier (pure). @param {S[]} hist @param {number} ms */
+const shiftBack = (hist, ms) => hist.map((r) => ({ ...r, timestamp: new Date(new Date(r.timestamp).getTime() - ms).toISOString() }));
+
+/** "A week passes": history moves `days` back and the drifted reading takes the latest real time, so no reading is ever dated in the future
+ * (the API rejects readings more than a day ahead). @param {S} st @param {number} [days] @returns {S} */
 export function reduceSimulateDays(st, days = 7) {
   const rbm = { ...st.readingsByMachine };
-  for (const m of st.machines) { const h = rbm[m.id] || [], nxt = nextDrift(m, h, days); if (nxt) rbm[m.id] = [...h, nxt]; }
+  for (const m of st.machines) { const h = rbm[m.id] || [], nxt = nextDrift(m, h, days); if (nxt) rbm[m.id] = [...shiftBack(h, days * 864e5), nxt]; }
   return { ...st, readingsByMachine: rbm, lastSaved: null };
+}
+
+/** Repair stored data from older versions whose simulated readings were dated in the future: shift that machine's history back so
+ * its latest reading is `now`, keeping the spacing between readings (pure). @param {S} st @param {number} now epoch ms @returns {S} */
+export function healFutureReadings(st, now) {
+  const rbm = { ...st.readingsByMachine };
+  for (const [id, h] of Object.entries(rbm)) {
+    const latest = Math.max(...h.map((r) => new Date(r.timestamp).getTime()).filter(Number.isFinite));
+    if (latest > now) rbm[id] = shiftBack(h, latest - now);
+  }
+  return { ...st, readingsByMachine: rbm };
 }

@@ -6,6 +6,7 @@ import {
   reduceAddReading,
   reduceLoadSample,
   reduceRemoveMachine,
+  healFutureReadings,
   reduceSimulateDays,
   reduceUndoReading,
   reduceUpsertMachine,
@@ -41,4 +42,23 @@ test("store reducers upsert and remove machines", () => {
   assert.equal(s2.machines.length, 2);
   const s3 = reduceRemoveMachine(s2, "m2");
   assert.equal(s3.machines.length, 1);
+});
+
+test("simulating weeks never dates a reading in the future (API rejects > 1 day ahead)", () => {
+  let st = reduceLoadSample(createInitialState(), SAMPLE);
+  const lastTs = st.readingsByMachine.m1.at(-1).timestamp;
+  for (let i = 0; i < 4; i += 1) st = reduceSimulateDays(st, 7);
+  const ts = st.readingsByMachine.m1.map((r) => new Date(r.timestamp).getTime());
+  assert.equal(new Date(ts.at(-1)).toISOString(), new Date(lastTs).toISOString());
+  assert.ok(ts.every((t, i) => i === 0 || t - ts[i - 1] === 7 * 864e5 || ts[i - 1] < t), "readings stay in time order");
+  assert.equal(st.readingsByMachine.m1.length, 5);
+});
+
+test("healFutureReadings shifts future-dated history back to now and keeps spacing", () => {
+  const now = Date.parse("2026-12-08T10:00:00Z");
+  const st = { readingsByMachine: { a: [{ timestamp: "2026-12-14T10:00:00Z" }, { timestamp: "2026-12-21T10:00:00Z" }], b: [{ timestamp: "2026-12-01T10:00:00Z" }] } };
+  const out = healFutureReadings(st, now);
+  assert.deepEqual(out.readingsByMachine.a.map((r) => r.timestamp), ["2026-12-01T10:00:00.000Z", "2026-12-08T10:00:00.000Z"]);
+  assert.deepEqual(out.readingsByMachine.b, st.readingsByMachine.b);
+  assert.deepEqual(healFutureReadings({ readingsByMachine: { c: [] } }, now).readingsByMachine.c, []);
 });
