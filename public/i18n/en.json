@@ -311,5 +311,19 @@
   "sample_replace_title": "Show the sample factory?",
   "sample_replace_body": "The 8 sample machines will replace the machines on this device. Download a backup in Settings first if you want to keep them.",
   "sample_replace_ok": "Show sample",
-  "fleet_summary_unchecked_one": "1 machine not checked yet. Check it once to get its verdict."
+  "fleet_summary_unchecked_one": "1 machine not checked yet. Check it once to get its verdict.",
+  "ai_written_by": "Explained by {who} AI · the verdict itself comes from ISO 10816 rules",
+  "ai_thinking": "AI is reading the measurements…",
+  "ai_first": "Do first:",
+  "wo_how": "How to do it",
+  "wo_src_template": "Standard steps (AI not connected)",
+  "cost_title": "Fix now or wait for a breakdown?",
+  "cost_hours_stopped": "{h} h stopped",
+  "cost_fix_now": "Fix now (planned)",
+  "cost_breakdown": "If it breaks down",
+  "cost_saves": "Fixing now saves about {money}",
+  "cost_note": "Estimate from your own loss per hour. A breakdown repair is assumed to take {f}× longer, plus {w} h waiting for parts.",
+  "cost_need_rate": "Add how much money this machine loses per hour when stopped to see the cost of waiting.",
+  "cost_set_rate": "Set loss per hour",
+  "wo_written_by": "Directions written by {who} AI · safety steps and order are fixed by Yantra's rules"
 }

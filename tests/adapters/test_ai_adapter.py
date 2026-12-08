@@ -13,7 +13,7 @@ from app.adapters.ai.parser import VoiceEnrichmentSchema
 from app.adapters.data_loader import load_knowledge_base
 from app.domain.faults import FaultEvidence, FiredFault
 from app.domain.models import Language, Machine, SoundLevel
-from app.domain.workorder import WorkOrderDraft, WorkOrderStep, build_workorder
+from app.domain.workorder import StepKind, WorkOrderDraft, WorkOrderStep, build_workorder
 from pydantic import BaseModel
 
 
@@ -117,7 +117,12 @@ def test_polish_workorder_accepted_and_cached() -> None:
     """Valid polished workorder is accepted and cached by SHA-256 key."""
     lang, draft = _sample_draft()
     valid_payload = json.dumps(
-        {"steps": [{"id": s.id, "text": f"Friendly: {s.text}"} for s in draft.steps]}
+        {
+            "steps": [
+                {"id": s.id, "text": f"Friendly: {s.text}", "how": ["Use a torch", "  "]}
+                for s in draft.steps
+            ]
+        }
     )
     cache: TTLLRUCache[tuple[WorkOrderStep, ...]] = TTLLRUCache()
     model = _FakeModel([valid_payload])
@@ -126,14 +131,19 @@ def test_polish_workorder_accepted_and_cached() -> None:
     assert src1 == "gemini"
     assert src2 == "gemini"
     assert model.calls == 1
-    assert res1.steps[0].text.startswith("Friendly:")
+    for got, orig in zip(res1.steps, draft.steps, strict=True):
+        assert got.how == ("Use a torch",)
+        locked = orig.kind in {StepKind.SAFETY, StepKind.CLOSING}
+        assert got.text == (orig.text if locked else f"Friendly: {orig.text}")
     assert res2 == res1
 
 
 def test_polish_workorder_fallbacks() -> None:
     """Dropped safety step, bad JSON, timeout, and missing key fall back to template."""
     lang, draft = _sample_draft()
-    dropped = json.dumps({"steps": [{"id": s.id, "text": s.text} for s in draft.steps[1:]]})
+    dropped = json.dumps(
+        {"steps": [{"id": s.id, "text": s.text, "how": []} for s in draft.steps[1:]]}
+    )
     _, src_drop = asyncio.run(polish_workorder(draft, lang, _FakeModel([dropped]), TTLLRUCache()))
     _, src_bad = asyncio.run(polish_workorder(draft, lang, _FakeModel(["{bad"]), TTLLRUCache()))
     _, src_to = asyncio.run(

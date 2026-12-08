@@ -63,6 +63,7 @@ class WorkOrderStep:
     id: str
     kind: StepKind
     text: str
+    how: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

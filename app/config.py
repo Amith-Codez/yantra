@@ -21,7 +21,9 @@ class Settings(BaseSettings):
     static_cache_max_age_seconds: int = Field(default=3600, ge=0)
 
     gemini_api_key: SecretStr = SecretStr("")
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
+    groq_api_key: SecretStr = SecretStr("")
+    groq_model: str = "openai/gpt-oss-120b"
     ai_timeout_seconds: float = Field(default=8.0, gt=0)
     ai_cache_max_size: int = Field(default=128, ge=1)
     ai_cache_ttl_seconds: int = Field(default=3600, ge=1)

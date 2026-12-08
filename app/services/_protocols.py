@@ -3,6 +3,7 @@
 from collections.abc import Mapping, Sequence
 from typing import Protocol
 
+from app.domain.insight import Insight
 from app.domain.models import Language, MachineClassSpec
 from app.domain.voice_parse import VoiceSuggestion
 from app.domain.workorder import FaultSpec, SafetyProtocol, WorkOrderDraft
@@ -38,3 +39,12 @@ class VoiceParserAIProtocol(Protocol):
         self, text: str, fleet_names: Sequence[str], lang: Language
     ) -> tuple[VoiceSuggestion, str]:
         """Return (merged VoiceSuggestion, source 'gemini' | 'template')."""
+
+
+class ExplainerProtocol(Protocol):
+    """Protocol for the optional AI explanation of an already-decided verdict."""
+
+    async def __call__(
+        self, name: str, facts: dict[str, object], lang: Language
+    ) -> tuple[Insight | None, str]:
+        """Return (explanation or None, source provider name or 'template')."""

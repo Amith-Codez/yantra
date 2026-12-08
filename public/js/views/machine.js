@@ -1,6 +1,8 @@
 // @ts-check
 /** Machine detail view: 2-col hero + full chart above 4 ARIA tabs. */
 /** @typedef {Record<string, any>} S */
+import { renderAiBrief } from "../components/ai-brief.js";
+import { renderCostCard } from "../components/cost-card.js";
 import { renderCrumbs } from "../components/crumbs.js";
 import { renderHealthRing } from "../components/health-ring.js";
 import { renderTabs } from "../components/tabs.js";
@@ -28,7 +30,7 @@ function hero(a, m, acts, gauge) {
       el("div", { className: "stack-sm" }, el("div", { className: "row" }, el("span", { className: "verdict-pill", dataset: { verdict: v } }, a ? formatVerdictText(v, t) : t("not_checked")), a ? el("span", { className: "chip num" }, t("zone_badge", { zone: a.zone })) : null),
         heldChip(a), el("p", { className: "muted" }, a ? formatTrendSummary(a.trend, t) : t("trend_need_more")))),
     el("div", { className: "row" }, el("a", { href: `#/workorder/${m.id}`, className: "btn btn-accent" }, icon("wrench", 18), t("view_workorder")),
-      el("button", { type: "button", onClick: () => acts.onOpenCheck(m.id) }, icon("check", 18), t("nav_check_short"))), ul);
+      el("button", { type: "button", onClick: () => acts.onOpenCheck(m.id) }, icon("check", 18), t("nav_check_short"))), renderAiBrief(acts.insight, ul, v));
 }
 
 /** @param {S} m @param {S[]} r @param {(id: string, v: number | null, tr: number | null) => void} onSet */
@@ -66,5 +68,5 @@ export function renderMachineView(st, id, cls, acts) {
   ].map(([k, lk, panel]) => ({ id: String(k), label: t(String(lk)), panel: /** @type {() => HTMLElement} */ (panel) }));
   return el("section", { className: "stack" }, el("div", { className: "stack-sm" }, renderCrumbs([[t("nav_fleet"), "#/fleet"], [m.name, ""]]), el("div", { className: "page-head" }, el("h1", {}, m.name))),
     el("div", { className: "detail-grid" }, hero(a, m, acts, renderZoneGauge(r, m, a, b)), el("section", { className: "card stack-sm detail-chart-card" }, el("h2", {}, t("detail_chart_title")), renderTrendChart(r, b))),
-    el("section", { className: "card" }, renderTabs(items, acts.activeTab, acts.onTab, m.name)));
+    renderCostCard(m, a, st.lang), el("section", { className: "card" }, renderTabs(items, acts.activeTab, acts.onTab, m.name)));
 }

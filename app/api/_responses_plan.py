@@ -58,6 +58,7 @@ class WorkOrderStepOut(BaseModel):
     id: str
     kind: StepKind
     text: str
+    how: list[str] = []
 
 
 class WorkOrderResponse(BaseModel):
@@ -135,7 +136,9 @@ def to_workorder_response(result: WorkOrderResult) -> WorkOrderResponse:
         machine_id=d.machine_id,
         machine_name=d.machine_name,
         lang=d.lang,
-        steps=[WorkOrderStepOut(id=s.id, kind=s.kind, text=s.text) for s in d.steps],
+        steps=[
+            WorkOrderStepOut(id=s.id, kind=s.kind, text=s.text, how=list(s.how)) for s in d.steps
+        ],
         est_hours=d.est_hours,
         parts=list(d.parts),
         source=result.source,

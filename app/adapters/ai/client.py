@@ -65,7 +65,7 @@ class GeminiModel:
     def __init__(
         self,
         api_key: str,
-        model_name: str = "gemini-2.5-flash",
+        model_name: str = "gemini-3.5-flash-lite",
         timeout_seconds: float = 8.0,
         client_factory: Callable[[str], GenAIClient] | None = None,
     ) -> None:
@@ -95,7 +95,8 @@ class GeminiModel:
         config = types.GenerateContentConfig(
             system_instruction=system_prompt,
             response_mime_type="application/json",
-            response_schema=response_schema,
+            # JSON Schema form: accepts strict models (additionalProperties: false)
+            response_json_schema=response_schema.model_json_schema(),
             temperature=0.2,
             http_options=types.HttpOptions(timeout=int(self._timeout_seconds * 1000)),
         )

@@ -11,6 +11,7 @@ from starlette.types import Scope
 
 from app.adapters.data_loader import load_knowledge_base
 from app.api.deps import get_app_settings
+from app.api.routes_explain import router as explain_router
 from app.api.routes_health import router as health_router
 from app.api.routes_machines import router as machines_router
 from app.api.routes_plan import router as plan_router
@@ -59,7 +60,8 @@ def _add_middleware_and_routes(application: FastAPI, cfg: Settings) -> None:
     application.add_middleware(BodyLimitMiddleware, max_bytes=cfg.max_body_bytes)
     application.add_middleware(RateLimitMiddleware, limiter=limiter)
     application.add_middleware(SecurityHeadersMiddleware)
-    for router in (health_router, machines_router, plan_router, workorder_router, voice_router):
+    routers = (health_router, machines_router, plan_router, workorder_router, voice_router)
+    for router in (*routers, explain_router):
         application.include_router(router)
 
 

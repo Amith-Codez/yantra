@@ -54,4 +54,7 @@ async def assess_machine_endpoint(
     machine = payload.machine.to_domain()
     readings = [r.to_domain() for r in payload.readings]
     assessment = assess_single_machine(machine, readings, kb, now=payload.now)
-    return to_assessment_response(assessment)
+    hours = sum(
+        kb.faults[f.fault_id].task.est_hours for f in assessment.faults if f.fault_id in kb.faults
+    )
+    return to_assessment_response(assessment).model_copy(update={"repair_hours": round(hours, 1)})

@@ -59,8 +59,9 @@ Yantra strictly separates diagnostic knowledge from Python control flow so domai
 - **Schema-validated & tested**: Startup `lru_cache` loaders validate every rule file against strict Pydantic schemas (`app/adapters/_data_schemas.py`, `app/adapters/_rule_schemas.py`), backed by exhaustive unit and property tests (`tests/unit/`, `tests/property/`).
 
 ### "The LLM never decides"
-Optional Gemini integration (`app/adapters/ai/`) is strictly read-only sugar:
-- **Work-order wording**: Gemini may rephrase actionable `CHK-*` / `TSK-*` wording into clearer local EN/HI/MR shop language, **never** modifying `S1–S4` safety steps, `C1–C2` closing steps, hours, parts, health scores, or verdicts. Any response that alters step IDs/counts or drops safety content is rejected automatically in favor of deterministic templates.
+AI (`app/adapters/ai/`): Gemini (`gemini-3.5-flash-lite`) first, Groq (`openai/gpt-oss-120b`) as backup, built-in templates if neither answers. **The rules decide; the AI only explains and guides:**
+- **Why this verdict**: `POST /api/explain` sends the engine's labelled facts (zone, limits, trend, baseline, temperatures, current, likely faults) and the AI writes a fresh plain-language summary, reasons and first action for that exact situation. It cannot change the verdict or any number.
+- **Work-order directions**: the AI adds 2–4 practical "how to do it" sub-steps to every step (tool, what to look for, good vs bad, when to call the supervisor) and may rephrase `CHK-*` / `TSK-*` wording in EN/HI/MR. It **never** modifies `S1–S4` safety steps, `C1–C2` closing steps, hours, parts, health scores, or verdicts. Any response that alters step IDs/counts or drops safety content is rejected automatically in favor of deterministic templates.
 - **Voice notes**: Gemini acts as an optional fallback only after deterministic EN/HI/MR speech parsing (`app/domain/voice_parse.py`). Every parsed value lands in an editable draft sheet requiring supervisor confirmation before saving.
 
 ---
@@ -101,9 +102,8 @@ make run               # opens http://127.0.0.1:8000
 make check             # runs ruff check/format, mypy --strict, pytest (>=95% cov), node --test, eslint
 ```
 
-### Deployment (Vercel & Docker)
+### Deployment (Vercel)
 - **Vercel**: Configured via `vercel.json` (`@vercel/python` for `api/index.py`, static `public/`, edge security headers). Deployed live at [https://yantra-msme.vercel.app](https://yantra-msme.vercel.app).
-- **Docker**: Non-root `python:3.12-slim` container via `Dockerfile`.
 
 ---
 
@@ -126,7 +126,7 @@ make check             # runs ruff check/format, mypy --strict, pytest (>=95% co
 | --- | --- | --- |
 | **1. Problem Fit & Industrial Value** | Plain-language shop-floor checks (Quick Check, Meter, Voice, CSV), EN/HI/MR UI, LOTO work orders, WhatsApp sharing, capacity-aware scheduling | [public/index.html](public/index.html), [public/i18n/](public/i18n/), [app/data/](app/data/) |
 | **2. Deterministic Logic & Safety** | Pure ISO/OEM zone engine, OLS trend forecast, baseline comparison, JSON fault rules with evidence, mandatory `S1–S4` & `C1–C2` work-order framing | [app/domain/](app/domain/), [app/adapters/data_loader.py](app/adapters/data_loader.py) |
-| **3. Safe, Bounded AI Usage** | Gemini strictly limited to work-order prose polish and secondary voice parsing, guarded by prompt-injection sanitization, schema checks, caching, and template fallback | [app/adapters/ai/](app/adapters/ai/), [app/security/sanitize.py](app/security/sanitize.py) |
+| **3. Safe, Bounded AI Usage** | Gemini → Groq → template chain limited to explaining verdicts, step directions and secondary voice parsing, guarded by prompt-injection sanitization, schema checks, caching, and template fallback | [app/adapters/ai/](app/adapters/ai/), [app/security/sanitize.py](app/security/sanitize.py) |
 | **4. Accessibility & Craft** | WCAG 2.2 AA contrast, 56 px touch targets, skip link, `<dialog>` modal sheets, SVG chart + table alt, prefers-reduced-motion, offline PWA `< 80 KB` JS+CSS | [public/styles/](public/styles/), [public/js/](public/js/), [public/sw.js](public/sw.js) |
 | **5. Security & Reliability** | Same-origin CSP/HSTS/XFO headers, 64 KB body limit (413), per-IP rate limit (429), strict Pydantic `extra="forbid"`, zero server PII | [app/security/](app/security/), [app/api/schemas.py](app/api/schemas.py), [vercel.json](vercel.json) |
 | **6. Testing & Maintainability** | Strict Ruff/mypy/ESLint budgets (<=200 lines/file, <=30/fn), Hypothesis property invariants, >=95% Python test coverage, Node JS tests, CI workflow | [tests/](tests/), [Makefile](Makefile), [.github/workflows/ci.yml](.github/workflows/ci.yml) |
@@ -158,8 +158,6 @@ This executes:
 - `pytest --cov=app --cov-report=term-missing --cov-fail-under=95` (75 unit, property, service, API, data, and security tests)
 - `node --test tests/js/*.test.mjs` (9 frontend logic and i18n parity tests)
 - `eslint public tests/js` (file/function size, complexity, and XSS/security checks)
-
-Full sample JSON requests and responses are documented in [docs/SAMPLE_IO.md](docs/SAMPLE_IO.md).
 
 ---
 

@@ -1,9 +1,9 @@
-const CACHE = "yantra-shell-v13";
+const CACHE = "yantra-shell-v14";
 const ASSETS = [
   "/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/i18n/en.json", "/i18n/hi.json", "/i18n/mr.json",
   "/styles/tokens.css", "/styles/base.css", "/styles/layout.css", "/styles/components.css", "/styles/motion.css", "/styles/brand.css", "/styles/board.css", "/styles/print.css",
   ...["app", "api", "board", "dom", "format", "i18n", "icons", "plausibility", "router", "store", "voice", "why",
-    "components/bottom-sheet", "components/crumbs", "components/field-help", "components/job-board", "components/health-ring", "components/load-error", "components/segmented", "components/shell", "components/sparks", "components/stepper", "components/zone-gauge", "components/tabs", "components/toast", "components/trend-chart", "components/verdict-card",
+    "components/ai-brief", "components/bottom-sheet", "components/cost-card", "components/crumbs", "components/field-help", "components/job-board", "components/health-ring", "components/load-error", "components/segmented", "components/shell", "components/sparks", "components/stepper", "components/zone-gauge", "components/tabs", "components/toast", "components/trend-chart", "components/verdict-card",
     "views/welcome", "views/fleet", "views/machine", "views/week", "views/workorder", "views/settings", "views/_settings_sections", "views/check", "views/_check_panels"].map((p) => `/js/${p}.js`),
 ];
 self.addEventListener("install", (ev) => ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())));

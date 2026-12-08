@@ -24,6 +24,11 @@ from app.domain.workorder import WorkOrderDraft, WorkOrderStep
 logger = logging.getLogger(__name__)
 
 
+def provider_of(model: TextModel) -> str:
+    """Name of the provider that answered last (FallbackModel), else 'gemini'."""
+    return str(getattr(model, "last_provider", "gemini"))
+
+
 async def polish_workorder(
     draft: WorkOrderDraft,
     lang: Language,
@@ -36,7 +41,7 @@ async def polish_workorder(
 
     key = make_cache_key("workorder", lang.value, [(s.id, s.text) for s in draft.steps])
     if (cached := cache.get(key)) is not None:
-        return _with_steps(draft, cached), "gemini"
+        return _with_steps(draft, cached), provider_of(model)
 
     prompt = build_workorder_prompt(draft, lang)
     try:
@@ -51,7 +56,7 @@ async def polish_workorder(
         return draft, "template"
 
     cache.set(key, validated)
-    return _with_steps(draft, validated), "gemini"
+    return _with_steps(draft, validated), provider_of(model)
 
 
 def _with_steps(draft: WorkOrderDraft, steps: tuple[WorkOrderStep, ...]) -> WorkOrderDraft:

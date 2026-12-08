@@ -3,7 +3,7 @@
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.domain.models import HeatLevel, ShakingLevel, SoundLevel
-from app.domain.workorder import WorkOrderDraft, WorkOrderStep
+from app.domain.workorder import StepKind, WorkOrderDraft, WorkOrderStep
 from app.security.sanitize import sanitize_text
 
 
@@ -13,6 +13,7 @@ class PolishedStepSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str = Field(min_length=1, max_length=16)
     text: str = Field(min_length=1, max_length=300)
+    how: list[str]
 
 
 class PolishedWorkOrderSchema(BaseModel):
@@ -37,6 +38,9 @@ class VoiceEnrichmentSchema(BaseModel):
     current_a: float | None = Field(default=None, ge=0, le=2000)
 
 
+_LOCKED_KINDS = frozenset({StepKind.SAFETY, StepKind.CLOSING})
+
+
 def validate_polished_workorder(
     raw_json: str, draft: WorkOrderDraft
 ) -> tuple[WorkOrderStep, ...] | None:
@@ -54,7 +58,10 @@ def validate_polished_workorder(
         clean_text = sanitize_text(item.text, max_length=300)
         if not clean_text:
             return None
-        polished.append(WorkOrderStep(id=orig.id, kind=orig.kind, text=clean_text))
+        how = tuple(h for h in (sanitize_text(x, max_length=200) for x in item.how[:5]) if h)
+        # Safety (S1-S4) and closing (C1-C2) wording is locked; the AI only adds directions.
+        text = orig.text if orig.kind in _LOCKED_KINDS else clean_text
+        polished.append(WorkOrderStep(id=orig.id, kind=orig.kind, text=text, how=how))
     return tuple(polished)
 
 

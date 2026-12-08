@@ -103,6 +103,7 @@ class AssessmentResponse(BaseModel):
     risk: RiskOut
     hint: str | None
     held_by_measurement: HeldMeasurementOut | None = None
+    repair_hours: float = 0.0
     why: list[str]
 
 

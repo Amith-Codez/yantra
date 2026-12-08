@@ -1,9 +1,0 @@
-# Changelog
-
-## [0.1.0] - 2026-12-08
-### Added
-- **Deterministic shop-floor reliability engine (`app/domain/`)**: ISO 10816 / 20816 zone evaluation with OEM `custom_limits`, Quick Check qualitative mapping, linear-regression vibration trend forecasting, per-machine baseline tracking, fault rule matching with evidence, composite health score (0–100), verdicts (`HEALTHY`, `WATCH`, `FIX_THIS_WEEK`, `STOP_NOW`), 5-level risk ranking, deadline-aware maintenance scheduler, LOTO-enforced multilingual work orders (`S1–S4`, checks, tasks, `C1–C2`), and EN/HI/MR rule-based voice transcript parser.
-- **Data-driven rule & catalog packs (`app/data/`)**: Schema-validated machine classes, fault rules, LOTO/closing safety checklists, and a 5-machine Pune CNC/Press/Pump sample fleet.
-- **Stateless FastAPI API & Security middleware (`app/api/`, `app/security/`, `app/services/`)**: Endpoints `/api/health`, `/api/sample-fleet`, `/api/machine-classes`, `/api/assess`, `/api/plan`, `/api/workorder`, `/api/parse-voice` with strict Pydantic v2 validation, CSP/HSTS headers, 512 KB body limit, sliding-window rate limiter, and optional schema-guarded Gemini polish/enrichment.
-- **Accessible multilingual shop-floor PWA (`public/`)**: Framework-free ES modules (`< 80 KB` JS+CSS), EN/HI/MR UI, light/dark high-contrast workbench theme, 56 px glove-friendly touch targets, native `<dialog>` check-in sheet (Quick Check / Meter with plausibility hints / Speak / Breakdown), SVG vibration chart + accessible HTML table alternative, This Week scheduler, Work Order WhatsApp/print/voice-readout view, Settings with CSV batch import & OEM limits, and offline Service Worker caching.
-- **Automated verification & deployment**: 75 pytest unit/property/service/API/security tests (>97% coverage), 9 Node JS unit tests, ESLint + Ruff + strict mypy CI pipeline, Vercel v2 routing, and non-root Docker setup.
