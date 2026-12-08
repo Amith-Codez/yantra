@@ -1,7 +1,8 @@
 // @ts-check
-/** Native <dialog> bottom-sheet and confirmation dialog controllers. */
+/** Native <dialog> bottom-sheet & confirmation dialog controllers. */
 import { el } from "../dom.js";
 import { t } from "../i18n.js";
+import { icon } from "../icons.js";
 
 /** @param {HTMLDialogElement} d */
 export function installLightDismissFallback(d) {
@@ -12,32 +13,29 @@ export function installLightDismissFallback(d) {
   d.addEventListener("pointerup", (e) => { if (down && out(e)) d.close(""); });
 }
 
-/** @param {string} title @param {HTMLElement} body @returns {HTMLDialogElement | null} */
+/** @param {string} title @param {HTMLElement} body */
 export function openSheet(title, body) {
   const d = /** @type {HTMLDialogElement | null} */ (document.getElementById("check-dialog"));
   if (!d) return null;
   if (!d.dataset.boundClose) { d.dataset.boundClose = "1"; installLightDismissFallback(d); d.addEventListener("close", () => { d.returnValue = ""; }); }
   const head = el("div", { className: "row-between" }, el("h1", { id: "check-dialog-title" }, title),
-    el("button", { type: "button", className: "btn-ghost", onClick: () => d.close("") }, `✕ ${t("close_btn")}`));
+    el("button", { type: "button", className: "btn-ghost btn-icon", "aria-label": t("close_btn"), onClick: () => d.close("") }, icon("close", 18)));
   d.replaceChildren(el("div", { className: "stack" }, head, body));
   if (!d.open) d.showModal();
   return d;
 }
 
-export function closeSheet() {
-  const d = /** @type {HTMLDialogElement | null} */ (document.getElementById("check-dialog"));
-  if (d && d.open) d.close("");
-}
+export function closeSheet() { const d = /** @type {HTMLDialogElement | null} */ (document.getElementById("check-dialog")); if (d?.open) d.close(""); }
 
 /** @param {string} title @param {string} body @param {string} okLbl @returns {Promise<boolean>} */
 export function confirmAction(title, body, okLbl) {
   const d = /** @type {HTMLDialogElement | null} */ (document.getElementById("confirm-dialog"));
   if (!d) return Promise.resolve(false);
-  return new Promise((resolve) => {
-    const end = (/** @type {boolean} */ ok) => { if (d.open) d.close(""); d.returnValue = ""; resolve(ok); };
+  return new Promise((res) => {
+    const end = (/** @type {boolean} */ ok) => { if (d.open) d.close(""); d.returnValue = ""; res(ok); };
     d.replaceChildren(el("div", { className: "stack" }, el("h1", { id: "confirm-dialog-title" }, title), el("p", {}, body),
       el("div", { className: "row-between" }, el("button", { type: "button", autofocus: true, onClick: () => end(false) }, t("cancel_btn")),
         el("button", { type: "button", className: "btn-danger", onClick: () => end(true) }, okLbl))));
-    d.oncancel = () => resolve(false); d.showModal();
+    d.oncancel = () => res(false); d.showModal();
   });
 }

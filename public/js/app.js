@@ -1,12 +1,12 @@
 // @ts-check
-/** App bootstrap, hash router, state orchestration, and offline sync. */
+/** App bootstrap, router, state & offline sync. */
 /** @typedef {Record<string, any>} S */
 import { fetchMachineClasses, fetchSampleFleet, postAssess, postPlan, postWorkOrder } from "./api.js";
-import { renderDangerBanner } from "./components/banner.js";
+import { renderShell } from "./components/shell.js";
 import { showToast } from "./components/toast.js";
-import { el } from "./dom.js";
-import { formatVerdict } from "./format.js";
+import { formatVerdictText } from "./format.js";
 import { loadLanguage, t } from "./i18n.js";
+import { navigate } from "./router.js";
 import { createInitialState, loadState, reduceAddReading, reduceLoadSample, reduceRemoveMachine, reduceSimulateDays, reduceUndoReading, reduceUpsertMachine, saveState } from "./store.js";
 import { openCheckSheet } from "./views/check.js";
 import { renderFleetView } from "./views/fleet.js";
@@ -16,133 +16,97 @@ import { renderWeekView } from "./views/week.js";
 import { renderWelcomeView } from "./views/welcome.js";
 import { renderWorkOrderView } from "./views/workorder.js";
 
-let state = loadState(), woLang = state.lang;
+let st = loadState(), woLang = st.lang, setTab = "machines", macTab = "readings";
+/** @type {string | null} */
+let flt = null;
 /** @type {S[]} */
-let classesCache = [];
+let cls = [];
 /** @type {S | null} */
-let weekPlan = null, woCache = null;
+let plan = null, wo = null;
 
-/** @param {S} next */
-function commit(next) {
-  state = next; saveState(state);
-  document.documentElement.dataset.theme = state.theme;
-  renderChrome(); renderDangerBanner(state.machines, state.assessmentsByMachine);
-}
-
-/** @param {string} seg */
-function renderNav(seg) {
-  const nav = document.getElementById("main-nav");
-  if (!nav) return;
-  nav.hidden = !state.onboarded;
-  const lnk = (/** @type {string} */ h, /** @type {string} */ lbl, /** @type {boolean} */ cur) => el("a", { href: h, className: "nav-link", "aria-current": cur ? "page" : false }, lbl);
-  nav.replaceChildren(lnk("#/fleet", `🏭 ${t("nav_fleet")}`, seg === "fleet" || seg === "machine"),
-    el("button", { type: "button", className: "nav-link", onClick: () => triggerCheck() }, `🩺 ${t("nav_check")}`),
-    lnk("#/week", `🗓️ ${t("nav_week")}`, seg === "week"), lnk("#/settings", `⚙️ ${t("nav_settings")}`, seg === "settings"));
-}
-
-function renderChrome() {
-  const acts = document.getElementById("topbar-actions"), skip = document.getElementById("skip-link"), brand = document.getElementById("brand-name");
-  if (skip) skip.textContent = t("skip_to_content");
-  if (brand) brand.textContent = t("app_name");
-  renderNav((window.location.hash || "#/fleet").split("/")[1] || "fleet");
-  if (!acts) return;
-  const lbl = state.theme === "dark" ? `☀️ ${t("theme_light")}` : `🌙 ${t("theme_dark")}`;
-  acts.replaceChildren(el("button", { type: "button", className: "btn-nav-action", onClick: () => commit({ ...state, theme: state.theme === "dark" ? "light" : "dark" }) }, lbl));
-}
-
-/** @param {string} id */
-async function refreshOne(id) {
-  const m = state.machines.find((/** @type {S} */ x) => x.id === id), r = state.readingsByMachine[id] || [];
+const segOf = (/** @type {string} */ s) => (st.onboarded || s === "settings" ? s : "welcome");
+const go = (/** @type {string} */ h) => navigate(h, window.location.hash, (x) => { window.location.hash = x; }, render);
+const commit = (/** @type {S} */ nxt) => { st = nxt; saveState(st); document.documentElement.dataset.theme = st.theme; renderShell(st, segOf((window.location.hash || "#/fleet").split("/")[1] || "fleet"), acts()); };
+const refresh1 = async (/** @type {string} */ id) => {
+  const m = st.machines.find((x) => x.id === id), r = st.readingsByMachine[id] || [];
   if (!m || !r.length) return null;
   const res = await postAssess(m, r);
-  commit({ ...state, assessmentsByMachine: { ...state.assessmentsByMachine, [id]: res }, pendingSyncIds: state.pendingSyncIds.filter((/** @type {string} */ x) => x !== id) });
+  commit({ ...st, assessmentsByMachine: { ...st.assessmentsByMachine, [id]: res }, pendingSyncIds: st.pendingSyncIds.filter((x) => x !== id) });
   return res;
-}
-
-const refreshAll = () => Promise.all(state.machines.map((/** @type {S} */ m) => refreshOne(m.id).catch(() => null)));
-
+};
+const refreshAll = () => Promise.all(st.machines.map((m) => refresh1(m.id).catch(() => null)));
 /** @param {string} [id] */
-function triggerCheck(id) {
-  openCheckSheet(state, id, async (mId, reading) => {
-    commit(reduceAddReading(state, mId, reading, false));
-    try { const res = await refreshOne(mId); if (res) showToast(`${res.machine_name}: ${formatVerdict(res.verdict, t)}`); }
-    catch { commit({ ...state, pendingSyncIds: Array.from(new Set([...state.pendingSyncIds, mId])) }); showToast(t("offline_saved")); }
-    renderRoute();
-  });
-}
+const chk = (id) => openCheckSheet(st, id, async (mId, rd) => {
+  commit(reduceAddReading(st, mId, rd, false));
+  try { const r = await refresh1(mId); if (r) showToast(`${r.machine_name}: ${formatVerdictText(r.verdict, t)}`); }
+  catch { commit({ ...st, pendingSyncIds: Array.from(new Set([...st.pendingSyncIds, mId])) }); showToast(t("offline_saved")); }
+  render();
+});
 
 async function loadPlan() {
-  const items = state.machines.filter((/** @type {S} */ m) => (state.readingsByMachine[m.id] || []).length).map((/** @type {S} */ m) => ({ machine: m, readings: state.readingsByMachine[m.id] }));
-  weekPlan = items.length ? await postPlan(items, state.windows, state.technicians).catch(() => null) : { immediate: [], windows: [], unplaced: [] };
-  renderRoute();
+  const items = st.machines.filter((m) => (st.readingsByMachine[m.id] || []).length).map((m) => ({ machine: m, readings: st.readingsByMachine[m.id] }));
+  plan = items.length ? await postPlan(items, st.windows, st.technicians).catch(() => null) : { immediate: [], windows: [], unplaced: [] };
+  render();
 }
 
 /** @param {string} id */
 async function loadWO(id) {
-  const m = state.machines.find((/** @type {S} */ x) => x.id === id), r = state.readingsByMachine[id] || [];
-  if (m && r.length) { woCache = await postWorkOrder(m, r, woLang).catch(() => null); renderRoute(); }
+  const m = st.machines.find((x) => x.id === id), r = st.readingsByMachine[id] || [];
+  if (m && r.length) { wo = await postWorkOrder(m, r, woLang).catch(() => null); render(); }
 }
 
 /** @param {string} id @param {number | null} v @param {number | null} tr */
-async function updateBaseline(id, v, tr) {
-  const m = state.machines.find((/** @type {S} */ x) => x.id === id);
+async function setBase(id, v, tr) {
+  const m = st.machines.find((x) => x.id === id);
   if (!m) return;
-  commit(reduceUpsertMachine(state, { ...m, baseline_vibration_rms: v, baseline_temp_rise_c: tr }));
-  await refreshOne(id); showToast(t("baseline_updated")); renderRoute();
+  commit(reduceUpsertMachine(st, { ...m, baseline_vibration_rms: v, baseline_temp_rise_c: tr }));
+  await refresh1(id); showToast(t("baseline_updated")); render();
 }
 
-const getActions = () => ({
-  onLang: async (/** @type {string} */ l) => { await loadLanguage(l); woLang = l; commit({ ...state, lang: l }); renderRoute(); },
-  onTheme: (/** @type {string} */ th) => commit({ ...state, theme: th }),
-  onLoadSample: async () => { commit(reduceLoadSample(state, await fetchSampleFleet())); await refreshAll(); window.location.hash = "#/fleet"; },
-  onAddOwn: () => { commit({ ...state, onboarded: true }); window.location.hash = "#/settings"; },
-  onOpenCheck: triggerCheck,
-  onSimulate: async () => { commit(reduceSimulateDays(state, 7)); await refreshAll(); showToast(t("simulate_done")); renderRoute(); },
-  onUndo: async () => { commit(reduceUndoReading(state)); await refreshAll(); showToast(t("undo_done")); renderRoute(); },
-  onSetBaseline: updateBaseline,
-  onSaveMachine: (/** @type {S} */ m) => { commit(reduceUpsertMachine(state, m)); showToast(t("saved_ok")); renderRoute(); },
-  onDeleteMachine: (/** @type {string} */ id) => { commit(reduceRemoveMachine(state, id)); renderRoute(); },
-  onTechChange: async (/** @type {number} */ n) => { commit({ ...state, technicians: n }); await loadPlan(); },
-  onAddWindow: (/** @type {S} */ w) => { commit({ ...state, windows: [...state.windows, w] }); renderRoute(); },
-  onRemoveWindow: (/** @type {string} */ id) => { commit({ ...state, windows: state.windows.filter((/** @type {S} */ w) => w.id !== id) }); renderRoute(); },
-  onImportRows: async (/** @type {S[]} */ rows) => {
-    let next = state; for (const r of rows) next = reduceAddReading(next, r.machineId, r.reading, false);
-    commit(next); await refreshAll(); renderRoute();
-  },
-  onReset: () => { commit(createInitialState()); window.location.hash = "#/welcome"; },
+const syncAct = (/** @type {(s: S) => S} */ fn, /** @type {string} */ msg) => async () => { commit(fn(st)); await refreshAll(); showToast(t(msg)); render(); };
+const acts = () => ({
+  onLang: async (/** @type {string} */ l) => { await loadLanguage(l); woLang = l; commit({ ...st, lang: l }); render(); },
+  onTheme: (/** @type {string} */ th) => commit({ ...st, theme: th }),
+  onLoadSample: async () => { flt = null; commit(reduceLoadSample(st, await fetchSampleFleet())); await refreshAll(); go("#/fleet"); },
+  onAddOwn: () => { commit({ ...st, onboarded: true }); setTab = "machines"; go("#/settings"); },
+  onOpenCheck: chk, onOpenMachine: (/** @type {string} */ id) => { macTab = "readings"; go(`#/machine/${id}`); },
+  onFilter: (/** @type {string | null} */ f) => { flt = f; render(); },
+  onSimulate: syncAct((s) => reduceSimulateDays(s, 7), "simulate_done"),
+  onUndo: syncAct(reduceUndoReading, "undo_done"),
+  onSetBaseline: setBase, onSaveMachine: (/** @type {S} */ m) => { commit(reduceUpsertMachine(st, m)); showToast(t("saved_ok")); render(); },
+  onDeleteMachine: (/** @type {string} */ id) => { commit(reduceRemoveMachine(st, id)); render(); },
+  onTechChange: async (/** @type {number} */ n) => { commit({ ...st, technicians: n }); await loadPlan(); },
+  onAddWindow: (/** @type {S} */ w) => { commit({ ...st, windows: [...st.windows, w] }); render(); },
+  onRemoveWindow: (/** @type {string} */ id) => { commit({ ...st, windows: st.windows.filter((w) => w.id !== id) }); render(); },
+  onImportRows: async (/** @type {S[]} */ rows) => { let n = st; for (const r of rows) n = reduceAddReading(n, r.machineId, r.reading, false); commit(n); await refreshAll(); render(); },
+  onRefresh: render, onReset: () => { flt = null; commit(createInitialState()); go("#/welcome"); },
 });
 
-/** @param {string} raw */
-const resolveSeg = (raw) => (state.onboarded || raw === "settings" ? raw : "welcome");
-
-function renderRoute() {
-  const main = document.getElementById("main-content");
-  if (!main) return;
-  const acts = getActions(), [, raw = "fleet", param = ""] = (window.location.hash || (state.onboarded ? "#/fleet" : "#/welcome")).split("/");
+/** @param {string} raw @param {string} param @param {S} a */
+function pick(raw, param, a) {
+  const woV = st.assessmentsByMachine[param]?.verdict || null, tb = (/** @type {(k: string) => void} */ onTab, /** @type {string} */ activeTab) => ({ ...a, activeTab, onTab });
   /** @type {Record<string, () => HTMLElement>} */
-  const views = {
-    welcome: () => renderWelcomeView(state, acts), machine: () => renderMachineView(state, param, classesCache, acts),
-    week: () => renderWeekView(state, weekPlan, acts), workorder: () => renderWorkOrderView(woCache, woLang, (l) => { woLang = l; loadWO(param); }),
-    settings: () => renderSettingsView(state, classesCache, acts),
-  };
-  main.replaceChildren((views[resolveSeg(raw)] || (() => renderFleetView(state, acts)))());
+  const views = { welcome: () => renderWelcomeView(st, a), week: () => renderWeekView(st, plan, a),
+    machine: () => renderMachineView(st, param, cls, tb((k) => { macTab = k; render(); }, macTab)),
+    workorder: () => renderWorkOrderView(wo, woV, woLang, (l) => { woLang = l; loadWO(param); }),
+    settings: () => renderSettingsView(st, cls, tb((k) => { setTab = k; render(); }, setTab)) };
+  return (views[segOf(raw)] || (() => renderFleetView(st, flt, a)))();
 }
 
-async function bootstrap() {
-  await loadLanguage(state.lang);
-  classesCache = await fetchMachineClasses().catch(() => []);
-  commit(state);
-  if (state.onboarded && state.machines.length) await refreshAll();
-  const onHash = () => {
-    const [, seg, param] = (window.location.hash || "#/fleet").split("/");
-    if (seg === "week") loadPlan();
-    if (seg === "workorder" && param) loadWO(param);
-    renderRoute();
-  };
+function render() {
+  const main = document.getElementById("main-content");
+  if (!main) return;
+  const a = acts(), [, raw = "fleet", param = ""] = (window.location.hash || (st.onboarded ? "#/fleet" : "#/welcome")).split("/");
+  renderShell(st, segOf(raw), a); main.replaceChildren(pick(raw, param, a));
+}
+
+async function boot() {
+  await loadLanguage(st.lang); cls = await fetchMachineClasses().catch(() => []); commit(st);
+  if (st.onboarded && st.machines.length) await refreshAll();
+  const onHash = () => { const [, seg, p] = (window.location.hash || "#/fleet").split("/"); if (seg === "week") loadPlan(); if (seg === "workorder" && p) loadWO(p); render(); };
   window.addEventListener("hashchange", onHash);
-  window.addEventListener("online", () => { if (state.pendingSyncIds.length) refreshAll().then(renderRoute); });
+  window.addEventListener("online", () => { if (st.pendingSyncIds.length) refreshAll().then(render); });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => null);
   onHash();
 }
-
-bootstrap();
+boot();

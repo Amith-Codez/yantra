@@ -1,37 +1,28 @@
 // @ts-check
-/** Priority machine verdict card component. */
+/** Compact machine card: top dot+name+ring, 2-line reason, verdict pill + single action. */
 /** @typedef {Record<string, any>} S */
 import { el } from "../dom.js";
-import { formatTrendSummary, formatVerdict } from "../format.js";
+import { formatTrendSummary, formatVerdictText } from "../format.js";
 import { t } from "../i18n.js";
+import { icon } from "../icons.js";
+import { renderHealthRing } from "./health-ring.js";
 
-/** @param {S} a */
-export function buildWhyDetails(a) {
-  const ul = el("ul", { className: "stack" }, ...(a.why || []).map((/** @type {string} */ line) => el("li", {}, line)));
-  if (a.hint) ul.append(el("li", { className: "muted" }, a.hint));
-  return el("details", {}, el("summary", {}, t("why_summary")), ul);
-}
+/** @param {S | null} a @returns {string} */
+export const pickCardReason = (a) => (!a ? t("trend_need_more")
+  : a.baseline?.changed_from_baseline ? t("normal_changed", { delta: Math.round((a.baseline.vibration_delta || 0) * 10) / 10 })
+    : formatTrendSummary(a.trend, t));
 
-/** @param {S | null} a */
-function buildBadges(a) {
-  const box = el("div", { className: "stack" });
-  if (!a) return box;
-  if (a.confidence === "low") box.append(el("div", { className: "hint-box" }, t("low_conf_badge")));
-  if (a.baseline?.changed_from_baseline) box.append(el("div", { className: "hint-box" }, t("normal_changed", { delta: Math.round((a.baseline.vibration_delta || 0) * 10) / 10 })));
-  return box;
-}
-
-/** @param {S} m @param {S | null} a @param {{ onCheck: (id: string) => void }} actions */
-export function renderVerdictCard(m, a, actions) {
-  const v = a?.verdict || "HEALTHY";
-  return el("article", { className: "card verdict-card card-press stagger-card", dataset: { verdict: v } },
-    el("div", { className: "row-between" }, el("h2", {}, m.name), el("span", { className: "verdict-pill", dataset: { verdict: v } }, formatVerdict(v, t))),
-    el("div", { className: "row-between" },
-      el("div", {}, el("div", { className: "muted" }, t("health_label")), el("div", { className: "big-score" }, a ? `${a.health}` : "—")),
-      el("div", { className: "muted" }, a ? formatTrendSummary(a.trend, t) : t("trend_need_more"))),
-    buildBadges(a), a ? buildWhyDetails(a) : null,
-    el("div", { className: "row" },
-      el("button", { type: "button", className: "btn-accent", onClick: () => actions.onCheck(m.id) }, `🩺 ${t("nav_check")}`),
-      el("a", { href: `#/machine/${m.id}`, className: "btn" }, `📈 ${t("view_details")}`),
-      el("a", { href: `#/workorder/${m.id}`, className: "btn" }, `📋 ${t("view_workorder")}`)));
+/** @param {S} m @param {S | null} a @param {{ onCheck: (id: string) => void, onOpen: (id: string) => void }} acts */
+export function renderVerdictCard(m, a, acts) {
+  const v = a?.verdict || "HEALTHY", sc = typeof a?.health === "number" ? a.health : 100, wo = v === "STOP_NOW" || v === "FIX_THIS_WEEK";
+  const stop = (/** @type {Event} */ e) => e.stopPropagation();
+  const act = wo
+    ? el("a", { href: `#/workorder/${m.id}`, className: "btn mc-act", onClick: stop }, t("view_workorder"))
+    : el("button", { type: "button", className: "btn mc-act", onClick: (/** @type {Event} */ e) => { stop(e); acts.onCheck(m.id); } }, t("nav_check"));
+  const head = el("div", { className: "mc-head" },
+    el("div", { className: "mc-name-wrap" }, el("span", { className: "status-dot", dataset: { verdict: v } }), el("a", { href: `#/machine/${m.id}`, className: "mc-title", onClick: stop }, m.name)),
+    el("div", { className: "mc-right" }, renderHealthRing(sc, v, { size: 40, stroke: 4 }), el("span", { className: "mc-chev muted", "aria-hidden": "true" }, icon("chevron", 16))));
+  return el("article", { className: "machine-card stagger-card", dataset: { verdict: v }, onClick: () => acts.onOpen(m.id) },
+    head, el("div", { className: "mc-reason clamp-2" }, pickCardReason(a)),
+    el("div", { className: "mc-foot" }, el("span", { className: "verdict-pill mc-pill-desk", dataset: { verdict: v } }, formatVerdictText(v, t)), act));
 }

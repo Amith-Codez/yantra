@@ -29,6 +29,7 @@ export default [
         CustomEvent: "readonly",
         KeyboardEvent: "readonly",
         console: "readonly",
+        performance: "readonly",
         caches: "readonly",
         self: "readonly",
         Response: "readonly",

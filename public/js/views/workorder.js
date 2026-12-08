@@ -1,32 +1,49 @@
 // @ts-check
-/** Work Order view: safety first, steps, read aloud, WhatsApp, print, copy. */
+/** Printable job-card Work Order view. */
 /** @typedef {Record<string, any>} S */
+import { renderSegmented } from "../components/segmented.js";
 import { showToast } from "../components/toast.js";
 import { el } from "../dom.js";
-import { formatWorkOrderText } from "../format.js";
+import { formatVerdictText, formatWorkOrderText } from "../format.js";
 import { t } from "../i18n.js";
+import { icon } from "../icons.js";
+import { groupWorkOrderSteps } from "../router.js";
 import { isSpeechOutSupported, readAloud } from "../voice.js";
 
-/** @param {string} txt @param {string} lang */
-function actionsRow(txt, lang) {
-  return el("div", { className: "row no-print" },
-    el("button", { type: "button", className: "btn-accent", hidden: !isSpeechOutSupported(), onClick: () => readAloud(txt.replaceAll("*", ""), lang) }, `🔊 ${t("wo_read_aloud")}`),
-    el("a", { href: `https://wa.me/?text=${encodeURIComponent(txt)}`, target: "_blank", rel: "noopener noreferrer", className: "btn btn-primary" }, `📲 ${t("wo_whatsapp")}`),
-    el("button", { type: "button", onClick: () => window.print() }, `🖨️ ${t("wo_print")}`),
-    el("button", { type: "button", onClick: async () => { if (navigator.clipboard) await navigator.clipboard.writeText(txt); showToast(t("wo_copied")); } }, `📋 ${t("wo_copy")}`));
-}
+/** @type {Map<string, Set<string>>} */
+const doneMap = new Map();
+const setProg = (/** @type {string} */ id, /** @type {number} */ tot, /** @type {HTMLElement} */ w) => {
+  const n = doneMap.get(id)?.size || 0;
+  w.replaceChildren(el("div", { className: "row-between" }, el("span", { className: "caps" }, t("wo_safety_notice")), el("span", { className: "caps num" }, t("wo_progress", { done: n, total: tot }))),
+    el("progress", { className: "cap-bar", value: String(n), max: String(Math.max(tot, 1)) }));
+};
+const grpEl = (/** @type {S} */ g, /** @type {Set<string>} */ done, /** @type {() => void} */ onTgl) => el("section", { className: "stack-sm" },
+  el("div", { className: "wo-group-head" }, icon(g.iconName, 18), el("h2", {}, t(g.labelKey))),
+  ...g.steps.map((s) => {
+    const lbl = el("label", { className: "step-check", dataset: { stepId: s.id, kind: s.kind, done: done.has(s.id) ? "true" : "false" } },
+      el("input", { type: "checkbox", checked: done.has(s.id), "aria-label": s.text, onChange: () => { if (done.has(s.id)) done.delete(s.id); else done.add(s.id); lbl.dataset.done = done.has(s.id) ? "true" : "false"; onTgl(); } }),
+      el("span", {}, s.text));
+    return lbl;
+  }));
+const bar = (/** @type {string} */ txt, /** @type {string} */ l, /** @type {(x: string) => void} */ onL) => el("div", { className: "wo-actionbar no-print" },
+  el("div", { className: "row" },
+    el("button", { type: "button", hidden: !isSpeechOutSupported(), onClick: () => readAloud(txt.replaceAll("*", ""), l) }, icon("volume", 16), t("wo_read_aloud")),
+    el("a", { href: `https://wa.me/?text=${encodeURIComponent(txt)}`, target: "_blank", rel: "noopener noreferrer", className: "btn btn-accent" }, icon("share", 16), t("wo_whatsapp")),
+    el("button", { type: "button", onClick: () => window.print() }, icon("print", 16), t("wo_print")),
+    el("button", { type: "button", onClick: async () => { if (navigator.clipboard) await navigator.clipboard.writeText(txt); showToast(t("wo_copied")); } }, icon("copy", 16), t("wo_copy"))),
+  renderSegmented([{ id: "en", label: "EN" }, { id: "hi", label: "हिंदी" }, { id: "mr", label: "मराठी" }], l, onL));
 
-/** @param {S | null} wo @param {string} lang @param {(l: string) => void} onLang */
-export function renderWorkOrderView(wo, lang, onLang) {
+/** @param {S | null} wo @param {string | null} verdict @param {string} lang @param {(l: string) => void} onLang */
+export function renderWorkOrderView(wo, verdict, lang, onLang) {
   if (!wo) return el("section", { className: "stack" }, el("h1", {}, t("wo_title")), el("div", { className: "skeleton" }));
-  const txt = formatWorkOrderText(wo, t);
-  const sel = el("select", { id: "wo-lang", onChange: (/** @type {Event} */ ev) => onLang(/** @type {HTMLSelectElement} */ (ev.target).value) },
-    el("option", { value: "en", selected: lang === "en" }, "English"), el("option", { value: "hi", selected: lang === "hi" }, "हिंदी"), el("option", { value: "mr", selected: lang === "mr" }, "मराठी"));
-  const steps = el("ol", { className: "step-list" }, ...wo.steps.map((/** @type {S} */ s) =>
-    el("li", { className: "step-item", dataset: { kind: s.kind } }, el("span", { className: "step-badge" }, s.id), el("span", {}, s.text))));
-  const src = wo.source === "gemini" ? t("wo_source_gemini") : t("wo_source_template");
-  return el("section", { className: "stack" },
-    el("div", { className: "page-head" }, el("h1", {}, `${t("wo_title")}: ${wo.machine_name}`), el("div", { className: "row no-print" }, el("label", { for: "wo-lang" }, t("settings_lang")), sel)),
-    el("div", { className: "hint-box" }, `🦺 ${t("wo_safety_notice")}`), actionsRow(txt, lang), steps,
-    el("div", { className: "card stack" }, el("strong", {}, t("wo_hours", { hours: wo.est_hours })), el("div", {}, `${t("wo_parts")}: ${wo.parts.length ? wo.parts.join(", ") : "—"}`), el("div", { className: "muted" }, src)));
+  if (!doneMap.has(wo.machine_id)) doneMap.set(wo.machine_id, new Set());
+  const done = /** @type {Set<string>} */ (doneMap.get(wo.machine_id)), tot = wo.steps.length, prog = el("div", { className: "stack-sm" });
+  setProg(wo.machine_id, tot, prog);
+  const v = verdict || "FIX_THIS_WEEK", head = el("section", { className: "card stack" },
+    el("div", { className: "page-head" }, el("div", { className: "stack-sm" }, el("span", { className: "caps" }, t("wo_title")), el("h1", {}, wo.machine_name)),
+      el("span", { className: "verdict-pill", dataset: { verdict: v } }, formatVerdictText(v, t))),
+    el("div", { className: "row" }, el("span", { className: "chip num" }, t("wo_hours", { hours: wo.est_hours })),
+      el("span", { className: "chip" }, `${t("wo_parts")}: ${wo.parts.length ? wo.parts.join(", ") : "—"}`)), prog);
+  return el("section", { className: "stack" }, head, el("div", { className: "card stack" }, ...groupWorkOrderSteps(wo.steps).map((g) => grpEl(g, done, () => setProg(wo.machine_id, tot, prog)))),
+    bar(formatWorkOrderText(wo, t), lang, onLang));
 }

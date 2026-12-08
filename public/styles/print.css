@@ -1,6 +1,7 @@
-@media print{
-.topbar,.danger-banner,.no-print,.toast-region,dialog{display:none !important}
-body{background:#fff;color:#000}
-.container{max-width:100%;padding:0}
-.card,.step-item{box-shadow:none;break-inside:avoid;border-color:#333}
+@media print {
+  body { background: #ffffff !important; color: #000000 !important; }
+  .sidebar, .mobile-bar, .bottom-bar, .wo-actionbar, .no-print, .toast-region { display: none !important; }
+  .shell-main { margin-left: 0 !important; }
+  .card, .step-check { border: 1px solid #888888 !important; background: #ffffff !important; color: #000000 !important; }
+  .container { max-width: 100%; padding: 0; }
 }
