@@ -45,6 +45,15 @@ test("fleet stats, filter toggle, and verdict filter work deterministically", ()
   assert.deepEqual(filterFleetMachines(machines, assessments, "WATCH").map((m) => m.id), ["m2"]);
 });
 
+test("computeFleetStats never calls an unchecked machine healthy", () => {
+  const stats = computeFleetStats([{ id: "new" }, { id: "m1" }], { m1: { verdict: "WATCH", health: 70 } });
+  assert.equal(stats.unchecked, 1);
+  assert.equal(stats.counts.HEALTHY, 0);
+  assert.equal(stats.avgHealth, 70);
+  assert.equal(computeFleetStats([{ id: "new" }], {}).avgHealth, null);
+  assert.deepEqual(filterFleetMachines([{ id: "new" }], {}, "HEALTHY"), []);
+});
+
 test("groupWorkOrderSteps groups S1-S4/checks/tasks/C1-C2 cleanly and icons exist", () => {
   const steps = [
     { id: "S1", kind: "safety", text: "Stop" },

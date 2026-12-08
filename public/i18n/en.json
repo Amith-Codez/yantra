@@ -301,5 +301,15 @@
   "help_cost": "A rough guess of the money lost for every hour this machine stands still: lost production plus idle workers. A guess is fine. It decides which machine gets fixed first when two need work.",
   "oem_optional_title": "Vibration limits from the machine maker (optional)",
   "help_oem": "Only if the maker's manual gives vibration limits in mm/s. Leave these empty and Yantra uses the standard ISO 10816-3 limits, which is right for most machines.",
-  "help_oem_one": "Find this in the maker's manual, in the vibration or maintenance section. Leave empty to use the standard limit shown in grey."
+  "help_oem_one": "Find this in the maker's manual, in the vibration or maintenance section. Leave empty to use the standard limit shown in grey.",
+  "card_first_check": "Not checked yet. A 10-second hand check gives its first verdict.",
+  "not_checked": "Not checked yet",
+  "fleet_summary_unchecked": "{n} machines not checked yet. Check each one once to get its verdict.",
+  "fleet_count": "{n} machines",
+  "fleet_count_one": "1 machine",
+  "try_sample_short": "Sample factory",
+  "sample_replace_title": "Show the sample factory?",
+  "sample_replace_body": "The 8 sample machines will replace the machines on this device. Download a backup in Settings first if you want to keep them.",
+  "sample_replace_ok": "Show sample",
+  "fleet_summary_unchecked_one": "1 machine not checked yet. Check it once to get its verdict."
 }

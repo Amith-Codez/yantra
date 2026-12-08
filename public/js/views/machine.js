@@ -20,12 +20,12 @@ const heldChip = (/** @type {S | null} */ a) => (a?.held_by_measurement ? el("sp
 
 /** @param {S | null} a @param {S} m @param {S} acts @param {HTMLElement} gauge */
 function hero(a, m, acts, gauge) {
-  const v = a ? a.verdict : "HEALTHY", sc = a ? a.health : 100;
+  const v = a ? a.verdict : "UNCHECKED";
   const ul = el("ul", { className: "why-list stack-sm" }, ...buildWhyItems(a, t).map((it) => el("li", { className: "why-row" }, icon(it.iconName, 16), el("span", {}, it.text))));
   if (a?.hint) ul.append(el("li", { className: "why-row muted" }, icon("alert", 16), el("span", {}, a.hint)));
   return el("section", { className: "card stack detail-card" }, gauge,
-    el("div", { className: "row" }, renderHealthRing(sc, v, { size: 64, stroke: 6 }),
-      el("div", { className: "stack-sm" }, el("div", { className: "row" }, el("span", { className: "verdict-pill", dataset: { verdict: v } }, formatVerdictText(v, t)), a ? el("span", { className: "chip num" }, t("zone_badge", { zone: a.zone })) : null),
+    el("div", { className: "row" }, a ? renderHealthRing(a.health, v, { size: 64, stroke: 6 }) : el("span", { className: "ring-empty ring-empty-lg", "aria-hidden": "true" }, "—"),
+      el("div", { className: "stack-sm" }, el("div", { className: "row" }, el("span", { className: "verdict-pill", dataset: { verdict: v } }, a ? formatVerdictText(v, t) : t("not_checked")), a ? el("span", { className: "chip num" }, t("zone_badge", { zone: a.zone })) : null),
         heldChip(a), el("p", { className: "muted" }, a ? formatTrendSummary(a.trend, t) : t("trend_need_more")))),
     el("div", { className: "row" }, el("a", { href: `#/workorder/${m.id}`, className: "btn btn-accent" }, icon("wrench", 18), t("view_workorder")),
       el("button", { type: "button", onClick: () => acts.onOpenCheck(m.id) }, icon("check", 18), t("nav_check_short"))), ul);
