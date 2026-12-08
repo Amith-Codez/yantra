@@ -1,4 +1,4 @@
-const CACHE = "yantra-shell-v6";
+const CACHE = "yantra-shell-v8";
 const ASSETS = [
   "/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/i18n/en.json", "/i18n/hi.json", "/i18n/mr.json",
   "/styles/tokens.css", "/styles/base.css", "/styles/layout.css", "/styles/components.css", "/styles/motion.css", "/styles/brand.css", "/styles/print.css",

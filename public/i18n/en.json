@@ -253,5 +253,6 @@
   "side_prefs": "Preferences",
   "load_failed": "Couldn't load this. Check the connection and try again.",
   "load_rate_limited": "Too many requests at once. Wait a few seconds and try again.",
-  "load_retry": "Try again"
+  "load_retry": "Try again",
+  "welcome_example": "Example: a pump shaking at 3.1 mm/s is in zone C — fix it this week."
 }

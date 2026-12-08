@@ -33,7 +33,7 @@ function bento(stats, act, onF) {
   const c = stats.counts, avgV = ["STOP_NOW", "FIX_THIS_WEEK", "WATCH"].find((v) => c[v]) || "HEALTHY";
   const h = el("div", { className: "bento-tile bento-health" }, renderHealthRing(stats.avgHealth, avgV, { size: 64, stroke: 6 }),
     el("div", { className: "stack-sm bento-health-meta" }, el("span", { className: "caps" }, t("fleet_avg_health")), el("strong", { className: "muted" }, `${stats.total} ${t("settings_machines")}`),
-      renderVerdictBar(c, stats.total, t("vbar_aria", { stop: c.STOP_NOW, fix: c.FIX_THIS_WEEK, watch: c.WATCH, ok: c.HEALTHY }))));
+      renderVerdictBar(c, t("vbar_aria", { stop: c.STOP_NOW, fix: c.FIX_THIS_WEEK, watch: c.WATCH, ok: c.HEALTHY }))));
   const tiles = ["STOP_NOW", "FIX_THIS_WEEK", "WATCH", "HEALTHY"].map((v) => el("button", {
     type: "button", className: "bento-tile filter-tile", "aria-pressed": act === v ? "true" : "false", onClick: () => onF(toggleFilter(act, v)),
   }, el("div", { className: "row" }, el("span", { className: "status-dot", dataset: { verdict: v } }), el("span", { className: "caps" }, t(`verdict_${v}`))), el("span", { className: "tile-val num" }, `${c[v] || 0}`)));

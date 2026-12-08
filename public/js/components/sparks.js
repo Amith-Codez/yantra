@@ -32,10 +32,10 @@ export function renderSpark(vals, verdict, label) {
     el("span", { className: "spark-delta num", dataset: { dir: d > 0 ? "up" : d < 0 ? "down" : "flat" }, title: label }, `${sign}${Math.abs(d).toFixed(1)} mm/s`));
 }
 
-/** @param {Record<string, number>} counts @param {number} total @param {string} label */
-export const renderVerdictBar = (counts, total, label) => el("div", { className: "vbar", role: "img", "aria-label": label },
+/** @param {Record<string, number>} counts @param {string} label */
+export const renderVerdictBar = (counts, label) => el("div", { className: "vbar", role: "img", "aria-label": label },
   ...VERDICTS.filter((v) => counts[v]).map((v) => {
-    const seg = el("span", { className: "vbar-seg", dataset: { verdict: v } }, total > 1 ? `${counts[v]}` : "");
+    const seg = el("span", { className: "vbar-seg", dataset: { verdict: v } }); // counts are in the filter tiles; the bar shows proportion only
     seg.style.flexGrow = String(counts[v]); // CSSOM, allowed under style-src 'self'
     return seg;
   }));

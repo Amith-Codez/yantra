@@ -1,38 +1,46 @@
-/* Teal & lime brand layer: shell chrome, hero tiles and card depth. */
+/* Shell & surfaces: neutral chrome (white sidebar + hairline border, ink primary), layered card shadows, halo status dots. Colour only for status. */
 .card,.machine-card,.week-col,.bento-tile{box-shadow:var(--shadow)}
-.mobile-bar,.sidebar{background:var(--brand);color:var(--on-brand);border-color:var(--brand-line)}
-.mobile-bar .brand,.sidebar .brand{color:var(--on-brand)}
-.mobile-bar select{background:transparent;color:var(--on-brand);border-color:var(--brand-line)}
-.mobile-bar option{color:#0b1a1d;background:#fff}
-.sidebar .brand{font-size:22px;letter-spacing:-.02em;padding:0 var(--s-1)}
-.sidebar .nav-item{color:var(--on-brand-muted)}
-.sidebar .nav-item:hover{background:rgba(255,255,255,.07);color:var(--on-brand)}
-.sidebar .nav-item[aria-current=page]{background:rgba(200,254,98,.13);color:var(--on-brand)}
-.sidebar .nav-item[aria-current=page]::before{background:var(--lime)}
-.sidebar .btn-accent,.mob-check-btn{background:var(--lime);color:var(--brand);border-color:var(--lime)}
-.sidebar .btn-ghost{color:var(--on-brand);border-color:var(--brand-line)}
-.sidebar .btn-ghost:hover{border-color:rgba(255,255,255,.32)}
-.sidebar-foot{border-top-color:var(--brand-line)}
-.sidebar :focus-visible,.mobile-bar :focus-visible,.brand-tile :focus-visible{outline-color:var(--lime)}
-.mob-check-btn{border-color:var(--bg);box-shadow:0 6px 18px rgba(11,54,60,.35)}
-.mob-tab[aria-current=page]{color:var(--accent-fg)}
-.bento-health{background:var(--brand);color:var(--on-brand);border-radius:var(--r-card);padding:var(--s-3);--border-strong:rgba(255,255,255,.2)}
-.bento-health .caps,.bento-health .muted{color:var(--on-brand-muted)}
+.mobile-bar,.sidebar{background:var(--surface);color:var(--text);border-color:var(--border)}
+.mobile-bar{backdrop-filter:saturate(1.4) blur(10px);background:color-mix(in srgb,var(--surface) 86%,transparent)}
+.bottom-bar{background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-top-color:var(--border)}
+.sidebar .brand{font-size:18px;font-weight:700;letter-spacing:-.02em;padding:0 var(--s-2);min-height:36px}
+.brand-mark{border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.sidebar .nav-item{color:var(--muted);font-weight:500;min-height:44px}
+.sidebar .nav-item svg{color:var(--subtle)}
+.sidebar .nav-item:hover{background:var(--surface-2);color:var(--text)}
+.sidebar .nav-item[aria-current=page]{background:var(--surface-2);color:var(--text);font-weight:600;box-shadow:inset 0 0 0 1px var(--border)}
+.sidebar .nav-item[aria-current=page] svg{color:var(--text)}
+.sidebar .nav-item[aria-current=page]::before{display:none}
+.sidebar .btn-check-main{box-shadow:0 1px 2px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08)}
+.sidebar-foot .btn{border-color:transparent;color:var(--muted);font-weight:500}
+.sidebar-foot .btn:hover{background:var(--surface-2);color:var(--text);border-color:transparent}
+.mob-check-btn{border-color:var(--surface);box-shadow:var(--shadow-lg)}
+.mob-tab[aria-current=page]{color:var(--text)}
+.status-dot{box-shadow:0 0 0 3px var(--st-bg)}
+.nav-badge-dot{box-shadow:0 0 0 3px var(--stop-bg)}
+.bento-health{border-radius:var(--r-card);padding:var(--s-3)}
 .bento-row{background:transparent;border:0;padding:0;box-shadow:none}
-.filter-tile[aria-pressed=true]{border-color:var(--accent-fg);background:var(--accent-bg)}
-.machine-card:hover{transform:translateY(-2px);border-color:var(--border-strong);background:var(--surface)}
-.page-head h1,.fleet-title-group h1{letter-spacing:-.03em}
-.btn-accent:hover{filter:brightness(1.06)}
-@media(min-width:900px){.bento-health{padding:var(--s-4) var(--s-5);background:linear-gradient(135deg,var(--brand) 0%,var(--brand-2) 100%)}}
+.filter-tile{transition:border-color .15s,background .15s}
+.filter-tile:hover{border-color:var(--border-strong)}
+.filter-tile[aria-pressed=true]{border-color:var(--st,var(--text));background:var(--st-bg,var(--surface-2));box-shadow:inset 0 0 0 1px var(--st,var(--text))}
+.machine-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.machine-card:hover{transform:translateY(-2px);border-color:var(--border-strong);box-shadow:var(--shadow-lg);background:var(--surface)}
+.page-head h1,.fleet-title-group h1{letter-spacing:-.025em;font-weight:650}
+.btn-accent{box-shadow:0 1px 2px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.08)}
+.btn-accent:hover{filter:none;opacity:.92}
+button:not(.btn-accent,.btn-danger,.filter-tile,.nav-item,.segmented-btn,[role=tab],.mob-check-btn),.btn:not(.btn-accent,.btn-danger){background:var(--surface);box-shadow:0 1px 1px rgba(28,32,36,.04)}
+:where(a:any-link,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+input:focus,select:focus,textarea:focus{border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 18%,transparent);outline:none}
+@media(min-width:900px){.bento-health{padding:var(--s-4) var(--s-5)}}
 /* Data marks: sparkline + delta (machine cards), verdict split bar (fleet tile), tick meter (week), ISO zone needle gauge (machine page). */
 .spark-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2)}
 .spark polyline{fill:none;stroke:var(--accent-fg);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .spark[data-verdict=STOP_NOW] polyline{stroke:var(--stop-fg)}.spark[data-verdict=FIX_THIS_WEEK] polyline{stroke:var(--fix-fg)}.spark[data-verdict=WATCH] polyline{stroke:var(--watch-fg)}.spark[data-verdict=HEALTHY] polyline{stroke:var(--healthy-fg)}
 .spark-delta{font-size:var(--t-12);font-weight:700;padding:2px 8px;border-radius:var(--r-pill);background:var(--surface-2);color:var(--muted)}
 .spark-delta[data-dir=up]{background:var(--stop-bg);color:var(--stop-fg)}.spark-delta[data-dir=down]{background:var(--healthy-bg);color:var(--healthy-fg)}
-.vbar{display:flex;gap:3px;width:100%;min-width:140px;height:14px;border-radius:var(--r-pill);overflow:hidden;margin-top:var(--s-1)}
-.vbar-seg{display:grid;place-items:center;min-width:14px;font-size:10px;font-weight:800;color:#fff;line-height:1}
-.vbar-seg[data-verdict=STOP_NOW]{background:var(--stop)}.vbar-seg[data-verdict=FIX_THIS_WEEK]{background:var(--fix);color:#2b1700}.vbar-seg[data-verdict=WATCH]{background:var(--watch);color:#06213a}.vbar-seg[data-verdict=HEALTHY]{background:var(--healthy);color:#06281a}
+.vbar{display:flex;gap:3px;width:100%;min-width:140px;height:8px;border-radius:var(--r-pill);overflow:hidden;margin-top:var(--s-1)}
+.vbar-seg{min-width:6px}
+.vbar-seg[data-verdict=STOP_NOW]{background:var(--stop)}.vbar-seg[data-verdict=FIX_THIS_WEEK]{background:var(--fix)}.vbar-seg[data-verdict=WATCH]{background:var(--watch)}.vbar-seg[data-verdict=HEALTHY]{background:var(--healthy)}
 .bento-health-meta{flex:1;min-width:0}
 .tick-meter{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
 .tick{height:12px;border-radius:3px;background:var(--surface-2);border:1px solid var(--border)}
@@ -65,7 +73,7 @@
 .crumbs a{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:32px}
 .crumbs a:hover{color:var(--text);text-decoration:underline}
 .crumbs [aria-current=page]{color:var(--text);font-weight:600}
-.side-label{font-size:12px;line-height:16px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--on-brand-muted);opacity:.75;padding:0 var(--s-2);margin-bottom:calc(var(--s-1) * -2)}
+.side-label{font-size:11px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 var(--s-2);margin-bottom:calc(var(--s-1) * -2)}
 .sidebar .nav-item{font-weight:500}
 .sidebar .nav-item[aria-current=page]{font-weight:600}
 .alert-chip{display:flex;width:100%;padding:var(--s-3) var(--s-4);border:0;border-left:4px solid var(--stop);border-radius:var(--r-ctrl);font-size:var(--t-14);background:var(--stop-bg)}
@@ -90,3 +98,23 @@
 .wo-head .cap-bar{height:8px}
 @media(prefers-reduced-motion:reduce){.qc-option label::before{transition:none}}
 @media(max-width:639px){.wo-actionbar{padding:var(--s-2);gap:var(--s-2)}.wo-actionbar .row{flex-wrap:nowrap;width:100%;gap:6px}.wo-actionbar .row>button{font-size:0;gap:0;width:44px;min-width:44px;padding:0;flex-shrink:0}.wo-actionbar .row>.btn-accent{flex:1;min-width:0;white-space:nowrap;font-size:13px;padding:0 var(--s-2)}.wo-actionbar .segmented{width:100%}}
+/* Round 3 polish: held hint is a caution (amber), ring track uses the quiet border step, week "now" column, section headings. */
+.held-chip{background:var(--fix-bg);border-color:color-mix(in srgb,var(--fix) 45%,transparent);color:var(--fix-fg)}
+.ring-bg{stroke:var(--surface-3)}
+.week-col[data-kind=now]{border-top:0;box-shadow:inset 0 3px 0 var(--stop),var(--shadow)}
+.week-col{background:var(--surface);padding:var(--s-4)}
+.card h2,.week-col h2{font-size:var(--t-16);font-weight:600;letter-spacing:-.01em}
+.verdict-pill{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--st) 28%,transparent)}
+.chip{background:var(--surface-2);border-color:var(--border);color:var(--muted)}
+.data-table th{font-size:var(--t-12);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.data-table td,.data-table th{border-bottom:1px solid var(--border)}
+.data-table tbody tr:hover{background:var(--surface-2)}
+.welcome-hero h1{color:var(--muted)}.welcome-hero .hero-hl{color:var(--text)}
+figure.welcome-illo{margin:0}.welcome-illo figcaption{text-align:center}
+.welcome-shell{padding-top:var(--s-3)}
+@media(min-width:900px){.detail-chart-card .trend-svg{width:100%;height:auto;min-height:0}.detail-chart-card .chart-wrap{align-items:flex-start}.detail-chart-card figure{justify-content:center}}
+.trend-line{stroke:var(--text);stroke-width:2.5}
+.week-col .job-chip{background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow)}
+:root[data-theme=dark] .brand-mark{box-shadow:0 0 0 1px var(--border-strong)}
+@media(max-width:899px){.filter-tile .caps{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;color:var(--text);overflow-wrap:normal;word-break:normal;hyphens:manual}}
+@media(max-width:899px){.bento-row{grid-template-columns:minmax(0,1fr)}.bento-health{flex-direction:row;justify-content:flex-start;text-align:left;gap:var(--s-4);background:var(--surface);border:1px solid var(--border);padding:var(--s-3) var(--s-4)}.bento-health-meta{align-items:flex-start}.filter-tile{background:var(--surface);padding:var(--s-2) var(--s-3);min-height:48px}.tile-val{font-size:var(--t-20)}}

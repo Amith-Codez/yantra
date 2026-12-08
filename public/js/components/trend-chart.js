@@ -5,7 +5,7 @@ import { el, svgEl } from "../dom.js";
 import { formatNum, formatShortDate } from "../format.js";
 import { getActiveLang, t } from "../i18n.js";
 
-const [W, H, PL, PR, PT, PB] = [560, 260, 46, 42, 16, 24];
+const [W, H, PL, PR, PT, PB] = [560, 340, 46, 42, 16, 24];
 
 /** @param {SVGElement} svg @param {{ ab: number, bc: number, cd: number }} b @param {number} maxY @param {(v: number) => number} toY */
 function drawBands(svg, b, maxY, toY) {
